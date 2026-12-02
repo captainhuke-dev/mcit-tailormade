@@ -1465,6 +1465,48 @@
       `;
     }
 
+    // P132: ตรวจสอบแต้มลูกค้า (UI เท่านั้น — mock data)
+    if (programId === "P132") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p132Root" style="margin-top:20px"></div>
+      `;
+    }
+
+    // P018: รับบิลที่ส่งของแล้ว (UI เท่านั้น — mock data, ยังไม่มี API)
+    if (programId === "P018") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p018Root" style="margin-top:20px"></div>
+      `;
+    }
+
+    // P113: Barcode Mr.DIY (UI เท่านั้น — ยังไม่มี API)
+    if (programId === "P113") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p113Root" style="margin-top:20px"></div>
+      `;
+    }
+
     // P015: สถานะบิลค้างรับ
     if (programId === "P015") {
       const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
@@ -2007,6 +2049,24 @@
     if (page.type === "program" && page.programId === "P040" && window.P040LotPending) {
       const root = document.getElementById("p040Root");
       if (root) window.P040LotPending.mount(root);
+    }
+
+    // P132: mount Customer Point app (UI only — mock data)
+    if (page.type === "program" && page.programId === "P132" && window.P132CustomerPoint) {
+      const root = document.getElementById("p132Root");
+      if (root) window.P132CustomerPoint.mount(root);
+    }
+
+    // P018: mount Bill Received app (UI only — mock data)
+    if (page.type === "program" && page.programId === "P018" && window.P018BillReceived) {
+      const root = document.getElementById("p018Root");
+      if (root) window.P018BillReceived.mount(root);
+    }
+
+    // P113: mount Barcode Mr.DIY app (UI only)
+    if (page.type === "program" && page.programId === "P113" && window.P113BarcodeMrdiy) {
+      const root = document.getElementById("p113Root");
+      if (root) window.P113BarcodeMrdiy.mount(root);
     }
 
     // P015: mount Bill Status app

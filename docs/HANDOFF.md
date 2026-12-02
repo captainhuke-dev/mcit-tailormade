@@ -1846,3 +1846,163 @@ P017: ขยับเลขหน้าเล่มา (bottom 15pt→8pt) + row
   - `api/p040_search.php` (C# `btn_search_Click`): `SELECT *, (tableA.unit-tableA.unit2) AS sumUnit FROM (SELECT CPS.CPSvnosID, CPS.CPSlistNo, CPS.CPSstkID, STK.STKgroup, STK.STKdescT1, MIL.MILuname, (CPS.CPSstkREQ/MIL.MILconv) AS [unit], (subquery COUNT MIS JOIN MIL type='IS' ไม่ใช่ RSV) AS [unit2] FROM CPS LEFT JOIN STK LEFT JOIN MIL WHERE CPS.CPSclearALL=0 AND LEFT(STKgroup,4) IN (...) **)) AS tableA** + เงื่อนไขรับ (unit-unit2 = 0 / > 0) — **ORDER BY ใน derived table ล้มเหลวผ่าน ODBC Driver 18 → สอร์ตทำใน PHP (`usort` ตาม CPSvnosID, CPSlistNo)**
 - Probe ยืนยัน: กลุ่ม 1056 → ทั้งหมด 73 รายการ / ค้างส่ง 48 / เสร็จ 25; 15/หน้า (หน้า 1 = 15, หน้า 2 = 15), pager 8 ปุ่ม; **รายงาน 73 รายการ = 3 หน้า (25/25/23 แถว), `Page.printToPDF` = 3 หน้า 841.9×595.9pt, หัวรายงานซ้ำทุกหน้า + "หน้า 1..3" มุมขวาบน**
 - **Status = ready** — ผู้ใช้ประกาศ "P040 พร้อมใช้งาน" (2026-11-20); ตั้ง `data/modules.php` P040 status ready (ทั้ง 2 กลุ่ม: ตรวจสอบข้อมูล + รายการระดับ SCM)
+
+## P132 ตรวจสอบแต้มลูกค้า — สร้าง UI จาก demo (2026-11-20)
+- ผู้ใช้สั่ง "หน้าต่อไป P132 ดู demo ได้ที่ demo/point_customer-demo.html ทำแค่ UI เท่านั้น"
+- `assets/js/p132-customer-point.js` (`window.P132CustomerPoint = { mount }`, cache `?v=20261120b`) — **แปลงจาก demo ตรงตามต้นฉบับ** (รอบ 2: แก้คำเป็น "คะแนนจากการจ่าย/ซื้อ/ที่ใช้แล้ว" + หน่วย "Point", พื้นหลัง `#edf4f8` + radial + padding 24px ตาม demo):
+  - window สไตล์ titlebar 48px (★ + "×" ซ่อน/แสดง 31px) + form 3 คอลัมน์ (110px / ≤320px / auto) + input 42px + กล่องชื่อลูกค้า
+  - 4 แถวแต้ม (value กว้าง 178px ฟอนต์ 23px สีแดง) + status-card: วง conic-gradient 185px หมุน + แต้มคงเหลือ + badge ระดับ (Bronze <5k < Silver <10k < Gold <25k < Platinum) + sparkles
+  - mock 4 ลูกค้า (20000-003, 10270-006, 74110-129, 63110-041); โหลด 20000-003 อัตโนมัติตอน mount
+  - footer "อัปเดตข้อมูลล่าสุด: …" + ปุ่ม "↻ Refresh คะแนน" + toast + responsive 760px; CSS inject ครั้งเดียว (`#p132Styles`)
+- `portal.js` (cache `?v=20261120b`): renderer P132 (`#p132Root`) + mount `window.P132CustomerPoint`
+- ตรวจเทียบค่า demo ทีละตัว (browser วัดทั้ง 2 หน้า): titlebar 48 ✓ input 42 ✓ value 178 ✓ ring 185 ✓ close 31 ✓ label 18px ✓ value 23px ✓ app padding 24px ✓ labels/units ตรง
+- ทดสอบข้อมูล: 20000-003 = 6,800/23,459/19,549 → 10,710 (Gold); 74110-129 = 9,200/31,500/12,000 → 28,700 (Platinum); รหัสไม่มี = toast "ไม่พบข้อมูลลูกค้าตามรหัสที่ระบุ"
+- **P132 ตัด UI ตามสั่ง (2026-11-23)**: ตัด 6 สิ่ง — ปุ่มเลือก / แถวคะแนนจากการจ่าย / badge ระดับสมาชิก / ข้อความบรรยายสถานะ / "อัปเดตข้อมูลล่าสุด: …" / ปุ่ม × สีแดงมุมบน — ตรวจแล้วหมด (rows เหลือ 3: ซื้อ/ใช้แล้ว/รวม, footer เหลือแค่ปุ่ม Refresh) (cache `?v=20261120c`)
+- **P132 ชื่อลูกค้า → textarea + ล้าง mock data (2026-11-23)**: `#p132CustomerName` เป็น `<textarea rows=3>` (CSS `resize:none; font-family:inherit`), `CUSTOMERS = {}` ว่าง, ข้อความรหัสลูกค้าไม่มีค่าล่วงหน้า; ค้นหารหัสใด ๆ = toast "ไม่พบข้อมูลลูกค้าตามรหัสที่ระบุ" (cache `?v=20261123a`)
+- **P132 "ชื่อลูกค้า" ย้ายไป row 2 (2026-11-23)**: ตัดคอลั่น `auto` ที่เหลือ (ปุ่มเลือกออกแล้ว) → grid 2 คอลั่น `110px minmax(180px,320px)`, textarea `grid-column:2 / -1` — label "ชื่อลูกค้า" + textarea อยู่ row 2 (วัด: label top 123, textarea top 74, row 1 = รหัส top 34) (cache `?v=20261123b`)
+- **P132 status-card ย้ายมาข้างล่าง (2026-11-23)**: `.p132-point-section` เป็น 1 คอลั่น — แถวแต้ม (summary) ข้างบน, status-card ข้างล่างเต็มความกว้าง (border-top แทน border-left), เนื้อในวงเปลี่ยนเป็น "รวม [ตัวเลข] Point" (วัด: card top 174, กว้าง 629/631, วง = "รวม | 0 | Point") (cache `?v=20261123c`)
+- **P132 ย้าย 3 แถวแต้มไปข้างบนรหัสลูกค้า (2026-11-23)**: `.p132-point-summary` (ซื้อ/ใช้แล้ว/รวม) ย้ายมาจากภายใน section มาอยู่บนสุดหน้า `main-content` — ลำดับ: summary (top 18) → form รหัส/ชื่อ (top 183) → section status-card (top 396); ลด `min-height` ของ section 420→290px (cache `?v=20261123d`)
+- **P132 แถวแต้มระดับเดียวกับรหัสลูกค้า (2026-11-23)**: ย้าย summary มาไว้ในคอลั่น 3 ของ form (จุดที่ปุ่มเลือกเคยอยู่) — form กลับไป 3 คอลั่น `110px minmax(180px,320px) auto` + `align-items:start`, summary `padding:0 12px` — วัดแล้ว: input top 22 = row1 top 22 (ระดับเดียวกัน) (cache `?v=20261123e`)
+- **P132 layout ตาราง 8 คอลั่น (2026-11-23)**: form เป็น grid 8 คอลั่น `110px 110px 110px 110px 12px 90px 178px 66px`:
+  - row 1: รหัสลูกค้า (c1) | textbox (c2-4, rowspan ไม่มี) | &nbsp; (c5) | INV (c6) | textbox (c7) | Point (c8)
+  - row 2: ชื่อลูกค้า (c1, rowspan 2) | textarea (c2-4, rowspan 2) | &nbsp; (c5) | Redeem (c6) | textbox (c7) | Point (c8)
+  - row 3: (c1-c4 ถูกลบด้วย rowspan) | &nbsp; (c5) | รวม (c6) | textbox (c7) | Point (c8)
+  - JS: `total = inv + redeem` (`p132InvPoint` / `p132RedeemPoint` / `p132TotalPoint`); mobile <760px: 6 คอลั่น `90px 1fr 10px 80px 140px 55px`
+  - วัด: row 1 top 22 (label c1, input c2-4 w354, INV c6, value c7) · row 2 top 74 (name label c1 rowspan, textarea c2-4 rowspan, Redeem) · row 3 top 138 (รวม) · spacer 3 ตัว ✓ (cache `?v=20261123f`)
+- **P132 font ตามการตั้งค่า (2026-11-23)**: ตัด `font-family` ที่ hardcode ใน P132 ทั้งหมด (`.p132-app`, `.p132-code-input`, `.p132-customer-name`, `.p132-point-value`, `.p132-point-unit`, `.p132-ring-content strong`) — P132 สืบทอด font จาก portal: ไม่มีการตั้งค่า = `"Noto Sans Thai", Sarabun, Tahoma, Arial, sans-serif` (portal.css) · เมื่อตั้งค่า font (เช่น Prompt) = `Prompt, "Noto Sans Thai", Tahoma, sans-serif` ผ่าน `.app *{font-family:...!important}` (font-settings.js) — วัดแล้วทุกエレメンต์ P132 ตามการตั้งค่า ✓ (cache `?v=20261123g`)
+- **P132 CSS textbox/textarea ให้ดูสวยงาม (2026-11-23)**:
+  - `.p132-code-input`: border-radius 10px, hover เข้มขึ้น, focus = ขอบสีฟ้า `var(--blue)` + เงารอบ `0 0 0 3px rgba(37,99,235,.18)`, placeholder เขียวเทา
+  - `.p132-customer-name` (textarea): border-radius 10px + hover/focus ดังกล่าว
+  - `.p132-point-value` (ตัวเลข): border-radius 8px + เงา inset นิ้ว
+  - วัด: input radius 10px, textarea radius 10px, value radius 8px + inset shadow ✓ (cache `?v=20261123h`)
+- **P132 autocomplete รหัสลูกค้า + readonly (2026-11-23)**:
+  - `api/p132_autocomplete.php`: `SELECT TOP 10 DEBcode, DEBnameT, DEBcontactT FROM DEB WHERE DEBcode LIKE :like` (parameterized, PHP 7.3, getDb)
+  - JS: กรอกรหัส → debounce 250ms → POST `api/p132_autocomplete.php` → dropdown `.p132-ac-list` (chั้นบน `body` เพราะ ancestor มี transform) แสดง code + name + contact; คลิก/Enter = ปรับ code + ใส่ชื่อใน textarea
+  - `#p132CustomerName` textarea `readonly`; ตัวเลข `p132InvPoint` / `p132RedeemPoint` / `p132TotalPoint` มี `readonly`
+  - ทดสอบ: กรอก "20000" → dropdown 10 รายการ; คลิก item แรก → code 20000-001, ชื่อ "เจ้งเว้ง(ปิดกิจการ)" ✓ (cache `?v=20261123i`)
+- **P132 API ค้นหาแต้มเมื่อเลือก ลูกค้า (2026-11-23)**:
+  - `api/p132_search.php`: SQL สเปซผู้ใช้ (derived table `CUS` จาก DEB + subquery MIL/MIH, `Point_Total = Point_INV - Point_Redeem`), POST `{connectionId, code}`
+  - **Pitfall ODBC Driver 18**: `FLOOR(SUM(...))` (ฟังชั่นห่อ aggregate ใน subquery) ล้มเหลว "Incorrect syntax near the keyword 'WHERE'" — แก้โดยลบ `FLOOR` ล้อมนอก (ค่าใน CASE เป็นจำนวนเต็มอยู่แล้ว ดังนั้นผลเท่าเดิม)
+  - JS: `loadCustomer` เรียก `api/p132_search.php` เมื่อ submit/refresh/เลือก autocomplete; ตัวเลขจาก `Point_INV` / `Point_Redeem` / `Point_Total` ของ API (ไม่ใช้ `inv + redeem` อีกต่อไป)
+  - ทดสอบ: 20000-003 = INV 13,842 / Redeem 19,549 / รวม -5,707 (ลูกค้านี้ใช้แต้มมากกว่าสะสม) ✓; 20000-001 = 0/0/0 ✓; รหัสไม่มี = toast "ไม่พบข้อมูลลูกค้าตามรหัสที่ระบุ" ✓; เลือกจาก autocomplete → ค้นหาอัตโนมัติ ✓ (cache `?v=20261123j`)
+- **P132 ปุ่ม Reset รหัสลูกค้า (2026-11-24)**: เพิ่มปุ่ม "↺ Reset" ด้านล่างซ้าย (สีแดงอ่อน) — คลิกแล้ว: ล้างช่องรหัส + ล้างชื่อลูกค้า (textarea) + ตัวเลข 4 ตัว (INV/Redeem/รวม/วง) กลับ 0 + ปิด dropdown + toast "รีเซตรหัสลูกค้าแล้ว" (cache `?v=20261123k`)
+- **P132 label ระดับเดียวกับ textbox (2026-11-24)**: ใช้ `align-self:center` ให้ label (`label`, `.p132-point-label`) + กล่องตัวเลข (`.p132-point-value`) + หน่วย Point (`.p132-point-unit`) คิดตรงกันในแต่ละแถว — วัดแล้ว: INV label/value/unit center = 43 · Redeem = 100 · รวม = 163 (ทั้ง 3 แถวตรงกัน) (cache `?v=20261123m`)
+- **P132 แก้ SQL ค้นหาแต้มเป็นสูตรใหม่ (2026-11-24)**: `Point_INV` เปลี่ยนเป็น `FLOOR(SUM(CASE MIHtype WHEN 'BS' THEN -((MIHcog-MIHdiscHF1)/50) ELSE ((MIHcog-MIHdiscHF1)/50) END))` — ตัด `FLOOR` ในแต่ละ CASE branch ออก ไปปิดที่ SUM ทั้งก้อน (ตาม SQL ผู้ใช้) · ทดสอบ: 20000-003 = INV 13,891 / Redeem 19,549 / รวม -5,658 (เดิม 13,842/-5,707 — ต่างเพราะปัดเศษครั้งเดียวท้ายสุด) ✓; 20000-001 = 0/0/0 ✓
+- **Status = ready** — ผู้ใช้ประกาศ "P132 พร้อมใช้งาน" (2026-11-24); ตั้ง `data/modules.php` P132 status ready (กลุ่มการตลาด)
+- **P132 แก้ SQL คำนวณแต้มลูกค้าเป็นสูตร UNION 2 ฐานข้อมูล (2026-11-26)**: ผู้ใช้สั่ง "P132 แก้ไข SQL คำนวณแต้มลูกค้า" — แก้ `api/p132_search.php`:
+  - `Point_Redeem`: `SUM(MILquan)` จาก **UNION** `[M5CM-AA-01].dbo.MIL` + `[M5CM-XL-01].dbo.MIL` (`MILstk='REDEEM'`, `MILtype='PS'`)
+  - `Point_INV`: `SUM(INV.Point)` จาก **UNION** `[M5CM-AA-01].dbo.MIH` + `[M5CM-XL-01].dbo.MIH` — ต่อแต่ละใบ (GROUP BY `MIHcus, MIHvnos`) ค่า `FLOOR(SUM(CASE MIHtype WHEN 'BS' THEN -FLOOR((MIHcog-MIHdiscHF1)/50) ELSE FLOOR((MIHcog-MIHdiscHF1)/50) END)`
+  - เงื่อนไข: `MIHtype IN ('IS','BS')` + `MIHcancel=0` + ตัดบิล `CBA` · filter วันเริ่ม **เฉพาะฝั่ง XL-01**: `CONVERT(DATE, STR(MIHyear*10000+MIHmonth*100+MIHday)) >= '2020-01-01'`
+  - ทดสอบ curl: `20000-003` = INV **20,615** / Redeem 19,549 / รวม **1,066** (เดิม 13,891/-5,658 — ต่างเพราะรวมข้อมูล 2 ฐานข้อมูล + วันเริ่ม 2020) ✓ · `20000-001` = 0/0/0 ✓
+  - หมายเหตุ: `FLOOR(SUM(...))` ภายใน derived table ไม่เกิดข้อผิดผันผ่าน ODBC (ต่างจากกรณีเดิมที่หุ้ม aggregate ทั้งก้อน)
+- **P132 แก้ SQL: วันเริ่ม 2022-01-01 ทั้ง 4 ฝั่ง (2026-11-26)**: ผู้ใช้สั่งแก้ SQL อีกครั้ง — วันเริ่ม `2022-01-01` ใช้กับ **ทั้ง 4 ฝั่ง**:
+  - `Point_Redeem`: เติม filter วัน `CONVERT(DATE, STR(MILyear*10000+MILmonth*100+MILday)) >= '2022-01-01'` ทั้ง 2 ฝั่ง MIL (AA-01 + XL-01)
+  - `Point_INV`: filter วัน `>= '2022-01-01'` ทั้ง 2 ฝั่ง MIH (AA-01 เดิมไม่มี filter, XL-01 เดิม `2020-01-01` → เปลี่ยนเป็น 2022)
+  - ทดสอบ curl: `20000-003` = INV **17,405** / Redeem 19,549 / รวม **-2,144** (เดิม 20,615/1,066 — ต่างเพราะ filter วัน 2022 ตัดบิลก่อน 2022 ออก) ✓ · `20000-001` = 0/0/0 ✓
+- **P132 combobox "เริ่มนับแต้ม" 2 ช่อง (2026-11-26)**: ผู้ใช้สั่ง "แก้ไข filter เพิ่ม combobox 2 field ด้านบนรหัสลูกค้า" (กรอบสีแดงในรูป) —
+  - UI (`assets/js/p132-customer-point.js`, cache `?v=20261126a`): เพิ่มแถวบนสุดของ form: combobox "เริ่มนับแต้ม INV" (`#p132InvStart`) + combobox "เริ่มนับแต้ม Redeem" (`#p132RedeemStart`) — options ปี 2020-2026, ค่าเริ่มต้น 2022; CSS ย้าย grid-row ของแถวเดิมทั้งหมด +1
+  - API (`api/p132_search.php`): รับ `invStart`/`redeemStart` (ปี) → ค่าที่ไม่อยู่ใน 2020-2026 กลับเป็น 2022; ใช้เป็น filter วัน: MIH (แต้ม INV) ใช้ `invStart-01-01` ทั้ง 2 ฝั่ง, MIL (แต้ม Redeem) ใช้ `redeemStart-01-01` ทั้ง 2 ฝั่ง
+  - ทดสอบ curl: 2022/2022 = INV 17,405 / Redeem 19,549 / รวม -2,144 ✓ · invStart=2020 → INV 20,615/รวม 1,066 ✓ · invStart=2024 → INV 10,718/รวม -8,831 ✓
+  - ทดสอบ browser: combobox 7 options (2020-2026) + label ถูกต้อง ✓ · เปลี่ยนปีแล้วกด Refresh ตัวเลขอัปเดตตาม API ✓ · 2024 → ตัวเลขลดลง ✓ · ปุ่ม Reset คืน combobox เป็น 2022 + ล้างทั้งหมด ✓
+- **P132 filter layout ตามตาราง C# (2026-11-27)**: ผู้ใช้สั่ง "P132 แก้ไข filter ใหม่แบบนี้" + ตาราง 10 คอลั่น —
+  - grid เปลี่ยนเป็น 10 คอลั่น `110px 110px 110px 110px 66px 90px 120px 70px 66px 12px` (col 5 กว้าง 66px เพื่อให้ "Point" ในแถวรวมเข้า)
+  - แถว 1 = labels: "เริ่มนับแต้ม INV" (col 2) + "เริ่มนับแต้ม Redeem" (col 4) · แถว 2 = comboboxes: `#p132InvStart` (col 2) + `#p132RedeemStart` (col 4) — ค่า option เป็นวันเต็ม `2020-01-01 ... 2026-01-01`
+  - แถว 3: รหัสลูกค้า (col 1) + textbox (cols 2-4) + INV (col 6) + value (cols 7-8) + Point (col 9)
+  - แถว 4: ชื่อลูกค้า (col 1, rowspan 2) + textarea (cols 2-4, rowspan 2) + Redeem (col 6) + value (cols 7-8) + Point (col 9)
+  - แถว 5: รวม (col 2) + value (cols 3-4) + Point (col 5)
+  - API: `invStart`/`redeemStart` รับค่าวันเต็ม (whitelist 2020-01-01..2026-01-01, ค่าอื่นๆ กลับ 2022-01-01)
+  - ทดสอบ browser: แถว/คอลั่นตรงตามตาราง ✓ · 2022/2022 = INV 17,405 / Redeem 19,549 / รวม -2,144 ✓ · INV start 2020-01-01 = INV 20,615 / รวม 1,066 ✓ (cache `?v=20261126d`)
+- **P132 filter layout v2 — แก้บั๊ก grid (2026-11-27)**: ผู้ใช้ส่งตารางซ้ำเพราะหน้าจอยังเพี้ยน —
+  - บั๊ก 1: `.p132-point-unit` 3 ตัวไม่มี class วางตำแหน่ง (ไม่มี `p132-inv-unit`/`p132-redeem-unit`/`p132-total-unit`) → grid auto-place ไปกองแถว 1 ("Point" โผล่ข้าง label) — เติม class ใน markup + `.p132-code-label{grid-row:3;grid-column:1}` ให้ label รหัสลูกค้า
+  - บั๊ก 2: แถว "รวม" วาง col 2/3-4/5 → ทับ textarea (จริงๆ rowspan ของ "ชื่อลูกค้า" ดันเซลล์ row 5 ไปทางขวา = ใต้ Redeem) — แก้เป็น label col 6, value cols 7-8, Point col 9
+  - บั๊ก 3: fixed px 1052px ล้น container (~770px ในพอร์ทัล) → เปลี่ยนเป็น fr: `1.25fr 1.9fr 1fr 1.9fr .55fr .8fr 1.05fr .6fr .55fr 12px` + label `white-space:nowrap` (ยืดซ้าย ไม่ตัดคำ) + media query ปรับ font 13px
+  - ทดสอบ (วัดจริง): label INV กับ select ชิด L439/R546 ทั้งคู่ ✓ · Redeem L612/R751 ทั้งคู่ ✓ · แถวรวม L813/899/1009 ตรงกับ Redeem ✓ · ไม่มี overflow · ค้นหา 20000-003 = 17,405/19,549/-2,144 ✓ · INV=2020 → 20,615/1,066 ✓ (cache `?v=20261126k`)
+  - **เว้นระยะ label 2 ตัว (2026-11-27)**: ผู้ใช้บอก "เริ่มนับแต้ม Redeem ชิดกันกับ เริ่มนับแต้ม INV" — เดิม label ชิดขวา (text-align:right) ทำให้ข้อความ Redeem ยื่นซ้ายไปทับช่องว่าง → เปลี่ยนเป็น `text-align:left` (ชิดขอบซ้ายของ select ตัวเอง) + col 3 เป็น `minmax(42px,1.5fr)` · วัดแล้ว: ระยะห่าง label→label = **66px** (= ระยะ select→select 66px), label กับ select ขอบซ้ายตรงกัน (L159/L332) และไม่ล้นกรอบ (cache `?v=20261126n`)
+  - **ย้าย combobox Redeem มาชิด INV (2026-11-27)**: ผู้ใช้สั่ง "ย้าย dropdown เริ่มนับแต้ม Redeem มาชิดซ้ายกับ dropdown INV + label ชิดซ้ายทั้ง 2 field" — ย้าย label+select Redeem จาก col 4 → **col 3** (ติดกับ INV) + grid `1.25fr 1.9fr 1.9fr 1fr .55fr .8fr 1.05fr .6fr .55fr 12px` (col 4 เป็น spacer) · วัดแล้ว: label gap 12px = select gap 12px (ชิดกันตามสั่ง), label ทั้งคู่ text-align:left ตรงขอบซ้าย select (L159/L278 ตรงกัน), ไม่ล้นกรอบ · ปรับ media query mobile ตามด้วย (cache `?v=20261126o`)
+  - **label INV ชิดซ้าย field จริง (2026-11-27)**: specificity bug — `.p132-customer-form label` (0,1,1) override `text-align:left` ของ `.p132-invstart-label` (0,1,0) ทำให้ label ยังชิดขวา → เปลี่ยน selector เป็น `.p132-customer-form .p132-invstart-label` / `.p132-customer-form .p132-redeemstart-label` (0,2,0) · วัดแล้ว: computed text-align = left ทั้งคู่, label.left = field.left (159/159, 278/278) ✓ (cache `?v=20261126p`)
+- **P132 แก้ filter layout ตามตาราง C# + ค่า combobox เป็นวันเต็ม (2026-11-26)**: ผู้ใช้สั่ง "P132 แก้ไข filter ใหม่" (แนบตาราง C# 10 คอลั่น) —
+  - UI (`assets/js/p132-customer-point.js`, cache `?v=20261126c`): grid 10 คอลั่น `110px 110px 110px 110px 12px 90px 120px 70px 66px 12px` ตามตาราง:
+    - แถว 1: label "เริ่มนับแต้ม INV" คอลั่น 2 + label "เริ่มนับแต้ม Redeem" คอลั่น 4
+    - แถว 2: combobox อยู่ใต้ label (คอลั่น 2 / คอลั่น 4) — options ค่าเป็นวันเต็ม `2020-01-01` ... `2026-01-01` (label แสดงปี)
+    - แถว 3: รหัสลูกค้า (คอลั่น 2-4) | INV | value (คอลั่น 7-8) | Point
+    - แถว 4: ชื่อลูกค้า (rowspan 2) | Redeem | value | Point
+    - แถว 5: "รวม" อยู่ในคอลั่น spacer (12px) ตามตาราง C# + value คอลั่น 6-7
+    - แก้ bug: div ตัวเลขมี class `p132-point-value` เดียว → rule `grid-column` ไม่ดี — เติม class `p132-inv-value` / `p132-redeem-value` / `p132-total-value` ใน markup
+    - วัดใน browser: label/combobox ตรงกัน (203/447) · value box กว้าง 202/222px · "รวม" ในคอลั่น 12px ✓
+  - API (`api/p132_search.php`): รับ `invStart`/`redeemStart` เป็น **วันเต็ม** (whitelist `2020-01-01` ... `2026-01-01`, ค่าอื่นๆ ใช้ `2022-01-01`) — ทดสอบ curl: 2022/2022 = INV 17,405/รวม -2,144 ✓ · invStart=2020-01-01 → INV 20,615/รวม 1,066 ✓ · invStart=2024-01-01 → INV 10,718/รวม -8,831 ✓ · วันผิด → ใช้ 2022-01-01 ✓
+
+## P018 รับบิลที่ส่งของแล้ว — สร้าง UI จาก demo + สเปซ C# (2026-11-25)
+- ผู้ใช้สั่ง "หน้าต่อไป P018 ดูตัวอย่างได้ที่ demo/P018-demo.html ทำแค่ UI เท่านั้น"
+- `assets/js/p018-bill-received.js` (`window.P018BillReceived = { mount }`, cache `?v=20261125b`) — แปลงจาก demo (class เติม prefix `p018-`, CSS inject ครั้งเดียว `#p018Styles`):
+  - titlebar 48px "✓ รับบิลที่ส่งของแล้ว" (ไม่มีปุ่ม × — ตามแบบ P132 ที่ผู้ใช้ไม่ต้องการ)
+  - 4 tab: รับบิลจาก LOG / รับบิลจาก ADS / ส่งบิลให้สินเชื่อ / รับบิลไม่ผ่านจัดส่ง (ชื่อ tab ตามที่ผู้ใช้แก้ไข)
+  - หมายเหตุ แต่ละ tab (ตามสั่ง): LOG `***หมายเหตุ Status 70 => 75` + `หมายเหตุ Status 23 => 75` · ADS `***หมายเหตุ Status 62 => 75` · ส่งบิลให้สินเชื่อ `***หมายเหตุ Status 75 => 76` · ไม่ผ่านจัดส่ง `***หมายเหตุ Status 63 => 75` + `หมายเหตุ Status 68 => 75`
+  - form เลขที่ใบสำคัญ + Result (Success/Not Found) + ปุ่ม บันทึก/รีเซ็ต + ประวัติการเปลี่ยนสถานะ (mock data — ยังไม่มี API)
+  - สถานะใหม่ในฟุตเตอร์ตาม tab: LOG/ADS/ไม่ผ่านจัดส่ง = 75, ส่งบิลให้สินเชื่อ = 76
+- `portal.js` (cache `?v=20261125a`): renderer P018 (`#p018Root`, กลุ่มลูกหนี้) + mount `window.P018BillReceived`
+- **สเปซจาก C# `demo/file_ref/Tailor_Made/AppChangeStatuusBill/frm_ChangeBill_ACC.cs` (2026-11-25)**:
+  - **C# ทำอะไร**: 4 tab แยกตัว (ทุก tab มี input + result + table + ปุ่มบันทึกของตัวเอง), Enter ในช่อง = ตรวจ status ใน MAC-5 (`SELECT MIHstatus FROM MIH WHERE MIHtype='IS' AND MIHvnos=...`)
+  - **กฎ status แต่ละ tab**: LOG: 70/23 → 75 · ADS: 62 → 75 · ส่งบิลให้สินเชื่อ: 75 → 76 · ไม่ผ่านจัดส่ง: 63/68 → 75
+  - ผล: "Not Found!" (แดง) / "Success" (เขียว) / "บิลซ้ำ" (แดง, แสดงวัน/เวลาจาก log table) / "ยังไม่พร้อมรับบิล" (แดง)
+  - บันทึก: ยืนยัน "คุณต้องการบันทึก การเปลี่ยน Status นี้ใช่หรือไม่?" → `INSERT [BI_CUBE].[dbo].[tb_ChangeStatusBill_log]` + `UPDATE MIH SET MIHstatus`
+  - รีเซ็ต: คลียร์ทุก tab + ล้างช่อง + ล้างผล
+  - **นำมาใช้กับ P018 web**: mock records ตรงกฎ C# (ADS = 62→75), record ที่เพิ่มใหม่ใช้ status/ตาม tab, สถานะใหม่ฟุตเตอร์ตาม tab (75/76), รีเซ็ตวางทิ้งทุก tab
+  - ทดสอบ browser: LOG 3 รายการ 70→75 · ADS 2 รายการ 62→75 · ส่งบิลให้สินเชื่อ 1 รายการ 75→76 (newStatus 76) · ไม่ผ่านจัดส่ง 1 รายการ 63→75 · record ใหม่ (tab ไม่ผ่านจัดส่ง) = 63→75 · รีเซ็ต = 0 รายการ + ล้างช่อง/ผล + toast ✓ (cache `?v=20261125b`)
+  - **TAB1 กด Enter = Chang_Status (2026-11-25)**: ผู้ใช้สั่ง "textbox เลขที่ใบสำคัญ กด enter จะทำการตรวจสอบตาม function Chang_Status" — ขยับข้อพิพัฒน์ `checkStatus()` ออกจาก submit handler + ใส่ `keydown` Enter ใน `#p018BillNo` (ตรง C# `txt_vnos_KeyDown`); submit ปุ่มบันทึกเรียก `checkStatus()` ด้วยเดียวกัน · ทดสอบ: พิมพ์ `CODN6911-0500` + Enter = record ที่ 4 (70→75) + Success + toast ✓; Enter ตอนว่าง = "กรุณาระบุเลขที่ใบสำคัญ" (แดง) ✓ (cache `?v=20261125c`)
+  - **เชื่อม API ตรวจสอบ status (2026-11-25)**: ผู้ใช้สั่งให้กด Enter = ตรวจสอบ status ก่อน (`SELECT MIHstatus FROM MIH WHERE MIHtype='IS' AND MIHvnos='<เลข>'`):
+    - `api/p018_check.php` (PHP 7.3): POST `{connectionId, vnos, change}` → `{ok, found, status, duplicate}`; status เป้า (75/76) → ดึง record log `[BI_CUBE].[dbo].[tb_ChangeStatusBill_log] WHERE vnos=... AND change=...`
+    - JS: `CONNECTION_ID` + `apiPost()` + `tabSourceStatuses` (log: 70/23, ads: 62, cash: 75, pending: 63/68) + modal บิลซ้ำ (`#p018DuplicateModal` + backdrop, ปิดที่ปุ่ม/backdrop)
+    - flow: status ถูกต้อง → เพิ่ม/ไฮไลท์ใน dataTable (status = status ปัจจุบัน) · status = เป้า → "บิลซ้ำ" + modal record log · อื่น ๆ → "ยังไม่พร้อมรับบิล" (toast + Result แดง) · found:false → "Not Found!" + toast "ไม่พบเลขที่ใบสำคัญนี้"
+    - ทดสอบ curl: `CODN6911-0157` → `{found:true, status:"70"}` ✓; ว่าง → error "กรุณาระบุเลขที่ใบสำคัญ" ✓
+    - ทดสอบ browser: status 70 = ไฮไลท์แถว 3 (70→75) + Success ✓ · `ZZZ9999-999` = "Not Found!" (แดง) + toast ✓ · ว่าง = "กรุณาระบุเลขที่ใบสำคัญ" ✓ (cache `?v=20261125d`)
+    - หมายเหตุ: เคส "บิลซ้ำ" (status 75/76) ยังไม่ได้ทดสอบใน browser เพราะยังไม่มี vnos status 75 จริงสำหรับทดสอบ (probe ถูก stop) — โค้ด modal ครบที่ `showDuplicateModal`
+  - **เอา mock data ออก (2026-11-25)**: ตัด mock records 7 แถว + ค่าเริ่มต้น `CODN6911-0157` ในช่อง + "Success" ใน result ออก — table เริ่มว่าง (0 รายการ), rows เพิ่มเมื่อ Enter ตรวจ status ผ่าน API · ทดสอบ: เปิดหน้า = 0 รายการ/ช่องว่าง/result ว่าง ✓ · Enter `CODN6911-0157` (status 70) = 1 รายการ (70→75) + Success + toast ✓ · tab ADS = 0 รายการ + "No Data" ✓ (cache `?v=20261125e`)
+  - **รหัสผ่านเข้าหน้า + ห้ามสลับ tab (2026-11-25)**: ผู้ใช้สั่ง "P018 ห้ามเข้ายกเว้นจะป้อนรหัสผ่านเข้ามาได้ แต่เข้ามาแล้วไม่สามารถสลับ Tab ไปมาได้ เข้าผ่านหน้าหลักเท่านั้น" — ป้ายรหัสผ่าน (`#p018Gate`: input password 4 หลัก + ปุ่ม "เปิด" + ข้อความผิด "รหัสผ่านไม่ถูกต้อง") ปรากฏก่อนหน้า P018; tabs ซ่อนจนผ่านรหัส; เมื่อผ่าน → เปิด tab ตามรหัส + หนีดับฟลิกส์ทุกปุ่ม tab (`.p018-tab:disabled` opacity .45):
+    - `9513` → tab1 (log) · `4871` → tab2 (ads) · `4275` → tab3 (cash) · `1574` → tab4 (pending)
+    - ทดสอบ: รหัสผิด = "รหัสผ่านไม่ถูกต้อง" + ป้ายยังอยู่ ✓ · 4 รหัสเปิด tab ถูกต้อง + ทุกปุ่ม tab ถูก หนีดับฟลิกส์ ✓ (cache `?v=20261125g`)
+    - ถ้าไม่ปิด workspace แล้วจะเห็นหน้า P018 ลุดออกมาก่อนป้อนรหัส (ผู้ใช้ถาม "ทำไมมีหน้าหลุดออกมาให้ใช้งาน") — ซ่อน `#p018WindowContent` จนผ่านรหัส: markup `style="display:none"` + `openGate` เปลี่ยนเป็น `block` · ทดสอบ: ก่อนรหัส = มีแต่ป้ายรหัสผ่าน (tabs + workspace ซ่อน) ✓ · หลัง `9513` = workspace แสดง + tab1 + ปุ่ม tab ดับฟลิกส์ ✓ (cache `?v=20261125h`)
+    - แก้ bug: id modal ใน markup เป็น `p018ModalBackdrop`/`p018ModalClose` แต่ listener ใช้ `p018Duplicate*` → TypeError ดับฟลิกส์การจัดการงานทั้งหมด — เปลี่ยน id markup เป็น `p018DuplicateBackdrop`/`p018DuplicateClose`
+  - **modal รหัสผ่านแทนป้าย inline (2026-11-27)**: ผู้ใช้สั่ง "P018 พอเลือกเปิดหน้า P018 ให้เปิด modal ขึ้นมาให้ป้อนรหัสผ่านแทนแบบเดิม" — ตัดป้าย inline `#p018Gate` ออก, ใส่ `#p018GateBackdrop` + `#p018GateModal` (h3 "กรุณาป้อนรหัสผ่าน" + input password maxlength 4 + ปุ่ม "เปิด" + error) — ตอน mount จะ `classList.add("p018-show")` ทั้งคู่ + `#p018GateCode.focus()` อัตโนมัติ; เมื่อป้อนรหัสถูกต้อง → `closeGateModal` + แสดง tabs/workspace + `changeTab` + disable ทุกปุ่ม tab
+    - ทดสอบ: เปิดหน้า = modal ขึ้นมา + focus ช่องป้อน + workspace/tabs ซ่อน ✓ · รหัสผิด = "รหัสผ่านไม่ถูกต้อง" + modal ยังเปิด ✓ · `9513` = tab1(log) · `4871` = tab2(ads) · `4275` = tab3(cash) · `1574` = tab4(pending) — ทุกกรณี modal ปิด + workspace แสดง + 4 ปุ่ม tab ดับฟลิกส์ ✓ (cache `?v=20261127a`)
+    - แก้ bug ซ่อนอยู่: `showDuplicateModal` ใช้ `$("p018ModalBackdrop")` (ไม่มีใน DOM) → TypeError — เปลี่ยนเป็น `p018DuplicateBackdrop` (เคส "บิลซ้ำ" ยังไม่ได้ทดสอบใน browser เพราะไม่มี vnos status 75 จริง; probe ถูก stop)
+  - **ปุ่มบันทึกใช้งานได้จริง (2026-11-27)**: ผู้ใช้ถาม "P018 ปุ่มบันทึก สามารถใช้งานได้จริงหรือไม่" → "ทำได้เลย" — สร้าง `api/p018_save.php` (PHP 7.3, เดิมปุ่มบันทึกทำได้แค่ checkStatus):
+    - flow (ตาม C# `btn_save_Click`): ยืนยัน `window.confirm("คุณต้องการบันทึก การเปลี่ยน Status นี้ใช่หรือไม่?")` → `apiPost("p018_save.php", {vnos, change, desc})`
+    - API: 1) อ่าน status ปัจจุบัน (`SELECT MIHstatus FROM MIH WHERE MIHtype='IS'`) · 2) ตรวจบิลซ้ำ (`SELECT vnos,CREATE_DATE,CREATE_TIME FROM [BI_CUBE].[dbo].[tb_ChangeStatusBill_log] WHERE vnos=? AND change=?`) → พบ = คืน `duplicate` (ไม่เขียน) · 3) ไม่พบ = `INSERT` log (CREATE_BY='WEB-P018') + `UPDATE MIH SET MIHstatus='<change>' WHERE MIHvnos='<vnos>'`
+    - JS: เพิ่ม `tabDesc` (description ตาม C# setData: "บัญชี-รับบิลจาก LOG" ฯลฯ) + ฟังก์ชัน `saveBill()`; submit form = `saveBill()` (Enter ในช่องยัง = `checkStatus()` ตาม C#)
+    - ทดสอบ curl: `CODN6911-0193` (status 70, ยังไม่มี log row) → `{ok,found,status:"70",saved:true}` ✓ · ร้องขอซ้ำ → `duplicate` (ไม่เขียนซ้ำ) ✓ · กลับค่าเดิม: `MIHstatus` คืน 70 + ลบ log row (`log_rows_left:0`) ✓
+    - ทดสอบ browser: ปุ่มบันทึก → result "บันทึกแล้ว" + 1 แถวประวัติ ✓ · บันทึกซ้ำ → modal บิลซ้ำแสดง record log (vnos + วัน/เวลา) ✓ · กลับค่าเดิมแล้วอีกครั้งหลังทดสอบ ✓ (cache `?v=20261127b`)
+  - **modal ยืนยันแทน window.confirm (2026-11-27)**: ผู้ใช้ไม่ชอบ `window.confirm` — เปลี่ยนเป็น modal ยืนยัน (user เลือก "Modal ยืนยัน"): `#p018ConfirmBackdrop` + `#p018ConfirmModal` (h3 "คำเตือน" + p "คุณต้องการบันทึก การเปลี่ยน Status นี้ใช่หรือไม่?" + ปุ่ม ยกเลิก/ใช่) — ปุ่มบันทึก = `saveBill()` เปิด modal, ปุ่ม "ใช่" = `doSave()` (POST `p018_save.php`), "ยกเลิก"/backdrop = ปิด modal ไม่เขียน
+    - ทดสอบ: คลิกบันทึก = modal ขึ้นมา (คำถาม + ปุ่มทั้ง 2) ✓ · ยกเลิก = modal ปิด ไม่มีการเขียน ✓ · ใช่ = บันทึกจริง + "บันทึกแล้ว" + 1 แถวประวัติ ✓ · กลับค่าเดิม DB: status คืน 70 + ลบ log row (`log_rows_left:0`) ✓ (cache `?v=20261127c`)
+  - **แก้ label ตารางเป็น "รายการใบสำคัญ" (2026-11-27)**: ผู้ใช้สั่ง "P018 แก้ไข label table ประวัติการเปลี่ยนสถานะ เป็น รายการใบสำคัญ" — เปลี่ยน h2 ของ `.p018-history-header` จาก "ประวัติการเปลี่ยนสถานะ" → "รายการใบสำคัญ" · ทดสอบ: label แสดง "รายการใบสำคัญ" + count "0 รายการ" ✓ (cache `?v=20261127d`)
+  - **Enter = selectAll (2026-11-27)**: ผู้ใช้สั่ง "เมื่อกด enter ที่ textfield ให้ทำการ selectAll text เพื่อพร้อมสำหรับกรอกเลขที่ใบสำคัญใบถัดไป" — ใน keydown Enter ของ `#p018BillNo`: `checkStatus()` + `$("p018BillNo").select()` · ทดสอบ: หลังกด Enter = selStart 0 / selEnd 13 (เลือกทั้งข้อความ) ✓ · checkStatus รันถูกต้อง ("ยังไม่พร้อมรับบิล" สำหรับ status 77) ✓ (cache `?v=20261127e`)
+  - **ล้าง status เดิมของบิลที่จะบันทึก (2026-12-02)**: ผู้ใช้สั่ง "P018 ล้าง status เดิมของบิลที่จะบันทึก" — แก้ `api/p018_save_batch.php`: INSERT log ไม่เขียน status เดิม (คอลั่น `status` = ว่าง) · ทดสอบ: save `CODN6911-0190` (70) + `IVV6707-0148` (23) → log row `status` = "" (cleared) ✓ · กลับค่าเดิม DB: status คืน 70/23 + `log_rows_left:0` ✓
+  - **บันทึกหลายบิลรอบ + modal สรุป (2026-12-02)**: ผู้ใช้สั่ง "P018 เมื่อกดบันทึก แล้วกดยืนยัน จะ loop บันทึก ในรายการใบสำคัญ แล้วสรุปออกมาว่า บันทึกใบไหนได้บ้าง และ บันทึกไม่สำเร็จ ใบไหนบ้างเพราะอะไร แสดงใน modal จากนั้น ให้รีเซต รายการใบสำคัญ" — สร้าง `api/p018_save_batch.php` (POST `{connectionId, vnosList, change, desc}`, PHP 7.3): loop ต่อแถว = อ่าน status ปัจจุบัน → เช็คบิลซ้ำ → ไม่ซ้ำ = INSERT log + UPDATE MIH; คืนค่า `results:[{vnos, ok, status, newStatus, reason, duplicate}]` · JS: `doSave()` ส่ง `vnosList` จากตาราง "รายการใบสำคัญ" ของ tab ปัจจุบัน (ถ้าว่างใช้ค่าในช่อง) → modal สรุป 2 ส่วน "บันทึกสำเร็จ (N)" + "บันทึกไม่สำเร็จ (M + เหตุผล)" → จากนั้นรีเซตตาราง (ลบ records ของ tab ปัจจุบัน + ล้างช่อง) · ทดสอบ curl: 3 หัวนุชา (70/23/70) = ทั้ง 3 บันทึกสำเร็จ + 1 หัววันเกา = "ไม่พบบิลนี้ใน MIH" ✓ · ทดสอบ browser: 3 แถว → บันทึก → ยืนยัน = modal สรุป (3 สำเร็จ / 0 ล้มเหลว) + ตารางกลับเป็น "0 รายการ" ✓ · ทดสอบเขียน DB ถูกกลับค่าเดิมแล้ว (status คืน 70/23/70, log_rows_left 0) (cache `?v=20261127f`)
+- **Status = ready** — ผู้ใช้ประกาศ "P018 พร้อมใช้งาน" (2026-12-02): ตั้ง `data/modules.php` P018 status ready; API ครบ: ตรวจสอบ status (`api/p018_check.php`) + บันทึกเดี่ยว (`api/p018_save.php`) + บันทึกหลายบิล (`api/p018_save_batch.php`: loop INSERT log (status เดิมถูกบันทึก) + UPDATE MIH + modal สรุป + รีเซตตาราง)
+- ผู้ใช้สั่ง "หน้าต่อไป P113 ดู demo ได้ที่ demo/P113-demo.html ทำแค่ UI เท่านั้น"
+- `assets/js/p113-barcode-mrdiy.js` (`window.P113BarcodeMrdiy = { mount }`, cache `?v=20261124a`) — แปลงจาก demo ตรงตามต้นฉบับ (class เติม prefix `p113-`, CSS inject ครั้งเดียว `#p113Styles`):
+  - titlebar 48px "▥ Barcode Mr.DIY" (ไม่มีปุ่ม × — ตามแบบ P132 ที่ผู้ใช้ไม่ต้องการ)
+  - form-area พื้น `#e1fbfc`: form-card 410px (Code text 30 ตัว / Packing number 2 ช่องคั่น "/" / Ctn number) + ปุ่ม Generate gradient 150×50
+  - summary-bar: ข้อความ "สร้าง Barcode Label สำหรับ N กล่อง · Packing x/y" + chip รหัสสีฟ้า
+  - preview-area พื้น `#94a3b8` สูง 610px: label-sheet 590×330 พื้นขาว (Code 47px / Packing 44px / Ctn 44px + แถบ barcode ทำด้วย `repeating-linear-gradient` 52px + เลขบาร์โค้ด letter-spacing 4px)
+  - toolbar ลอยล่างกลาง: พิมพ์ / ก่อนหน้า / เลขหน้า / ถัดไป / ซูมออก / ซูมเข้า; toast มุมขวาล่าง
+  - JS: submit → ตรวจ `packingCurrent > packingTotal` (toast error) แล้ว reset หน้า 1 + updatePreview; prev/next ตามจำนวน Ctn; ซูม 0.75–1.25 step 0.05 (`transform:scale`); พิมพ์ = clone label ไป `#p113PrintHolder` ที่ `body` แล้ว `window.print()` + cleanup (afterprint/3s) — เลี่ยงปัญหา ancestor มี transform
+  - `@page A4 portrait margin 15mm`; responsive <700px (form ตั้ง, label ย่อ font 30px, แถว grid 82px)
+  - demo มีบั๊ก `elements.toggleButton` (ไม่มีใน markup → TypeError ทำให้สคริปต์ demo ตายท้ายไฟล์) — โมดูลไม่พอร์ตส่วนนี้
+- `portal.js` (cache `?v=20261124a`): renderer P113 (`#p113Root`) + mount `window.P113BarcodeMrdiy`
+- ทดสอบ browser: mount OK (title/code 12345678900/carton 3/summary "3 กล่อง · Packing 2/5"/หน้า 1-3) · เปลี่ยน code 88501234567 + Packing 3/4 + Ctn 5 → submit = preview ตรง, หน้า 1/5, prev disabled · next ×2 = หน้า 3/5, ไปหน้าสุดท้าย = 5/5 next disabled · ซูมเข้า 2 ครั้ง = scale(1.1), ออก 4 ครั้ง = scale(0.9) · Packing 9/4 = toast error · ปุ่มพิมพ์ = `window.print()` ถูกเรียก 1 ครั้ง + holder ที่ body มี clone · วัดฝั่ง demo: "Packing :" สูง 70px (ตัด 2 บรรทัด) — โมดูลได้ผลเดียวกัน
+- **Status = อยู่ระหว่างพัฒนา (UI only)** — ยังไม่มี API, ยังไม่ตั้ง status ใน `data/modules.php`
+- **Status = ready** — ผู้ใช้ประกาศ "P113 พร้อมใช้งาน" (2026-11-25); ตั้ง `data/modules.php` P113 status ready (กลุ่มฝ่ายขาย)
+- **P113 เอา Barcode ออกจากรายงาน (2026-11-24)**: ผู้ใช้สั่ง "รายงาน ไม่มี Barcode เอาออก" — ตัด `.p113-barcode-visual` (แถบเส้น `repeating-linear-gradient`) + `.p113-barcode-number` (`#p113BarcodeNumber`) ออกจาก label + ตัด CSS/JS ที่อ้างถึง; label เหลือ Code / Packing / Ctn · ทดสอบ: visual 0, number 0, submit ยังอัปเดต preview/หน้าได้ปกติ (cache `?v=20261124b`)
+- **P113 นำสเปซจาก C# มาใช้ (2026-11-24)** — อ่าน `demo/file_ref/Tailor_Made/AppStickerMrDIY/frm_StickerMrDIY.cs` + `.Designer.cs`:
+  - **C# ทำอะไร**: ฟอร์ม 984×661 (panel4 การ์ด 348×159, ปุ่ม Generate 120×50, panel3 = `axAcroPDF` แสดง PDF), `btn_generate_Click` ตรวจ `txt_cnt` ว่าง → "โปรดระบุจำนวน" / `<= 0` → "โปรดระบุจำนวน มากกว่า 0" แล้วสร้าง PDF `ReportFile/Report_StickerMrDIY.pdf` (iTextSharp) โหลดเข้า viewer ที่ zoom 100
+  - **สเปซสติกเกอร์**: หน้า `Rectangle(282f, 210f)` (10×7 ซม.) margin 0/0/1/1 · ตาราง 3 คอลัมน์ `TotalWidth 270` widths `70/20/180` · ต่อ 1 ดวง = 3 แถว `FixedHeight 60f` (colspan: Code/Packing/Ctn label + value) · ขอบล่าง value 1f · ฟอนต์ Helvetica 20 (label) / 30 (value) · วน `i = 1..cnt` → **cnt หน้า = cnt ดวง**, ไม่มีบาร์โค้ด
+  - **ค่าที่พิมพ์**: Code = txt_code (MaxLength 11), Packing = `innerPacking + "/" + AllPacking` (MaxLength 5), Ctn = `i + " / " + cnt` (txt_cnt default "1", MaxLength 5); `fontSara20/30` ประกาศไว้แต่ไม่ถูกใช้
+  - **นำมาใช้ใน P113 web**: label sheet = `282pt × 210pt` (วัด 376×280px), แถว `60pt` (80px), grid ต่อแถว `70pt 200pt` / `90pt 180pt` / `70pt 200pt` (ตรงกับ 70/20/180), ฟอนต์ 20pt/30pt, Helvetica/Arial; `maxlength` 11 (code) + `max` 99999 (ช่องตัวเลข), default Ctn = 1, ไม่บังคับ `required` (validate เองเป็นภาษาไทยตาม C#)
+  - **พิมพ์**: `@page{size:282pt 210pt;margin:0}` + `body>*{display:none}` เหลือ `#p113PrintHolder` (แปะที่ body), clone label ต่อหน้า i/cnt แล้ว `break-after:page`; ตรวจด้วย `Page.printToPDF` = **4 หน้า, MediaBox 0 0 282 210** ตรงจำนวน Ctn
+  - หมายเหตุ: `visibility:hidden` ไม่พอ (content ยังกินพื้นที่ → เกิน 1 หน้าเปล่า) ต้องใช้ `display:none` (cache `?v=20261124f`)
+- **P113 ให้รายงานแสดงตอนเปิด + require ค่า (2026-11-24)**: ผู้ใช้แจ้ง "เปิดหน้า P113 ไม่มีรายงานแสดง" และ "require Code, Packing และ Ctn มากกว่า 0"
+  - ใส่ค่าเริ่มต้นใน markup: Code `12345678900` (maxlength 11), Packing `1/1`, Ctn `1` → เปิดหน้ามีสติกเกอร์แสดงทันที (เดิมว่างเพราะค่าเริ่มต้นเป็นค่าว่างตาม C#)
+  - ผูก `input` listener ทั้ง 4 ช่อง → `updatePreview()` อัปเดตรายงานทันทีขณะพิมพ์ (ไม่ต้องกด Generate)
+  - validate ตอน submit: Code ว่าง → "โปรดระบุ Code" · Packing ว่าง → "โปรดระบุ Packing" · Packing ≤ 0 → "Packing ต้องมากกว่า 0" · Ctn ว่าง → "โปรดระบุจำนวน" · Ctn ≤ 0 → "โปรดระบุจำนวน มากกว่า 0" · Packing current > total → guard เดิม
+  - ทดสอบ: เปิดหน้า = Code 12345678900 / 1/1 / 1-1 ✓; เคสผิดทั้ง 4 แบบขึ้น toast ตรง ✓; กรอกถูก = 2/5, 1/3 ✓; พิมพ์ Code ใหม่ = preview/chip อัปเดตทันที ✓ (cache `?v=20261124g`)
+- **P113 เอา mock data ออก (2026-11-24)**: ผู้ใช้สั่ง "เอา mock data ออกไปเลย" — ตัดค่าเริ่มต้น Code `12345678900` และ Packing `1/1` ออก (ช่องว่างทั้งหมด) เหลือเฉพาะ Ctn = 1 ตาม default ของ C#; summary ตัด "· Packing x/y" เมื่อยังไม่กรอก; เปิดหน้ายังเห็นสติกเกอร์เปล่า (sheet 280px) + พิมพ์แล้วอัปเดตทันที; validate ยังทำงาน (Code ว่าง = "โปรดระบุ Code") (cache `?v=20261124h`)
