@@ -1930,6 +1930,9 @@ P017: ขยับเลขหน้าเล่มา (bottom 15pt→8pt) + row
     - แก้ bug: div ตัวเลขมี class `p132-point-value` เดียว → rule `grid-column` ไม่ดี — เติม class `p132-inv-value` / `p132-redeem-value` / `p132-total-value` ใน markup
     - วัดใน browser: label/combobox ตรงกัน (203/447) · value box กว้าง 202/222px · "รวม" ในคอลั่น 12px ✓
   - API (`api/p132_search.php`): รับ `invStart`/`redeemStart` เป็น **วันเต็ม** (whitelist `2020-01-01` ... `2026-01-01`, ค่าอื่นๆ ใช้ `2022-01-01`) — ทดสอบ curl: 2022/2022 = INV 17,405/รวม -2,144 ✓ · invStart=2020-01-01 → INV 20,615/รวม 1,066 ✓ · invStart=2024-01-01 → INV 10,718/รวม -8,831 ✓ · วันผิด → ใช้ 2022-01-01 ✓
+- **เพิ่ม `MILlistNo` ในฝั่ง Redeem (2026-12-04)**: ผู้ใช้สั่ง "P132 แก้ไข sql นับแต้ม เพิ่ม field MILlistNo เข้ามาในฝั่ง Redeem" — เพิ่ม `MILlistNo` ใน SELECT ของ derived table `RED` ทั้ง 2 สาขา UNION (`[M5CM-AA-01].dbo.MIL` + `[M5CM-XL-01].dbo.MIL`) — ไม่กระทบผลรวมเพราะ outer ยัง `SUM(RED.MILquan) GROUP BY RED.MILcus`
+  - ตรวจ `MILlistNo` มีจริงทั้ง 2 ฐาน (`INFORMATION_SCHEMA.COLUMNS` = `smallint`) ✓
+  - ทดสอบ `api/p132_search.php` code `90110-068` = `{ok:true, Point_INV:15952, Point_Redeem:11100, Point_Total:4852}` — ผลเท่าเดิม ✓ (`MILvnos` RED6607-0001, `MILlistNo` 2, `MILquan` 11100)
 
 ## P018 รับบิลที่ส่งของแล้ว — สร้าง UI จาก demo + สเปซ C# (2026-11-25)
 - ผู้ใช้สั่ง "หน้าต่อไป P018 ดูตัวอย่างได้ที่ demo/P018-demo.html ทำแค่ UI เท่านั้น"
@@ -1978,6 +1981,315 @@ P017: ขยับเลขหน้าเล่มา (bottom 15pt→8pt) + row
   - **ล้าง status เดิมของบิลที่จะบันทึก (2026-12-02)**: ผู้ใช้สั่ง "P018 ล้าง status เดิมของบิลที่จะบันทึก" — แก้ `api/p018_save_batch.php`: INSERT log ไม่เขียน status เดิม (คอลั่น `status` = ว่าง) · ทดสอบ: save `CODN6911-0190` (70) + `IVV6707-0148` (23) → log row `status` = "" (cleared) ✓ · กลับค่าเดิม DB: status คืน 70/23 + `log_rows_left:0` ✓
   - **บันทึกหลายบิลรอบ + modal สรุป (2026-12-02)**: ผู้ใช้สั่ง "P018 เมื่อกดบันทึก แล้วกดยืนยัน จะ loop บันทึก ในรายการใบสำคัญ แล้วสรุปออกมาว่า บันทึกใบไหนได้บ้าง และ บันทึกไม่สำเร็จ ใบไหนบ้างเพราะอะไร แสดงใน modal จากนั้น ให้รีเซต รายการใบสำคัญ" — สร้าง `api/p018_save_batch.php` (POST `{connectionId, vnosList, change, desc}`, PHP 7.3): loop ต่อแถว = อ่าน status ปัจจุบัน → เช็คบิลซ้ำ → ไม่ซ้ำ = INSERT log + UPDATE MIH; คืนค่า `results:[{vnos, ok, status, newStatus, reason, duplicate}]` · JS: `doSave()` ส่ง `vnosList` จากตาราง "รายการใบสำคัญ" ของ tab ปัจจุบัน (ถ้าว่างใช้ค่าในช่อง) → modal สรุป 2 ส่วน "บันทึกสำเร็จ (N)" + "บันทึกไม่สำเร็จ (M + เหตุผล)" → จากนั้นรีเซตตาราง (ลบ records ของ tab ปัจจุบัน + ล้างช่อง) · ทดสอบ curl: 3 หัวนุชา (70/23/70) = ทั้ง 3 บันทึกสำเร็จ + 1 หัววันเกา = "ไม่พบบิลนี้ใน MIH" ✓ · ทดสอบ browser: 3 แถว → บันทึก → ยืนยัน = modal สรุป (3 สำเร็จ / 0 ล้มเหลว) + ตารางกลับเป็น "0 รายการ" ✓ · ทดสอบเขียน DB ถูกกลับค่าเดิมแล้ว (status คืน 70/23/70, log_rows_left 0) (cache `?v=20261127f`)
 - **Status = ready** — ผู้ใช้ประกาศ "P018 พร้อมใช้งาน" (2026-12-02): ตั้ง `data/modules.php` P018 status ready; API ครบ: ตรวจสอบ status (`api/p018_check.php`) + บันทึกเดี่ยว (`api/p018_save.php`) + บันทึกหลายบิล (`api/p018_save_batch.php`: loop INSERT log (status เดิมถูกบันทึก) + UPDATE MIH + modal สรุป + รีเซตตาราง)
+
+## P036 รับบิลจากบัญชี — copy จาก P018, tab เดียว + status 76→77 (2026-12-02)
+- ผู้ใช้สั่ง "หน้าต่อไป P036 copy จากหน้า P018 ได้เลย ความแตกต่าง - P036 จะมี tab เดียวคือ รับบิลจากบัญชี - P036 จะเปลี่ยนสถานะจาก 76→77 ทำได้เลย"
+- สเปซ C#: `demo/file_ref/Tailor_Made/AppChangeStatuusBill/frm_ChangeBill_Finance.cs` — `Chang_Status`: อ่าน `MIHstatus` → ถ้า 76 = `UPDATE MIH SET MIHstatus='77'` + `INSERT [BI_CUBE].[dbo].[tb_ChangeStatusBill_log]` (desc "สินเชื่อ-รับบิลจากบัญชี", status=76, change=77) · ถ้า 76 ไม่ตรง = "ยังไม่พร้อมรับบิล" · 77 = บิลซ้ำ + modal `frm_messageChangeStatusDuplicate`
+- `assets/js/p036-bill-from-account.js` (`window.P036BillFromAccount = { mount }`, cache `?v=20261202b`): copy โครง P018 — ต่างคือ **tab เดียว "รับบิลจากบัญชี"** (ไม่มี gate — P018 มี gate รหัสผ่านสำหรับเลือก tab, P036 เปิดหน้าได้ทันที) + **status 76→77** + remark "***หมายเหตุ Status 76 => 77" + ฟุตเตอร์ "สถานะใหม่: 77"
+- **API แห่ง P036** (ผู้ใช้สั่ง "P036 ต้องมี API แยกเป็นของตัวเอง" 2026-12-03): สร้าง `api/p036_check.php` (POST `{connectionId, vnos, change}` — check status + บิลซ้ำ) + `api/p036_save_batch.php` (POST `{connectionId, vnosList, change, desc}` — loop INSERT log (CREATE_BY='WEB-P036') + UPDATE MIH) — PHP 7.3 (ห้าม fn()) · JS P036 เปลี่ยนสัง่ `p036_check.php` / `p036_save_batch.php` (ไม่ใช้ P018 อีก) (cache `?v=20261202b`)
+- **แก้ `api/p018_check.php`**: เงื่อนบิลซ้ำเดิม hardcode `status === "75"` (เฉพาะ P018 TAB1) → เปลี่ยนเป็น `status === $change` (generic) — P036 (status 77 = เป้า 77) ต้องดึง log row วัน/เวลาสำหรับ modal บิลซ้ำ
+- `portal.js` (cache `?v=20261202a`): renderer P036 (`#p036Root`, กลุ่มสินเชื่อ/บัญชี) + mount `window.P036BillFromAccount`; `index.php` เพิ่ม `<script src="assets/js/p036-bill-from-account.js?v=20261202b">`
+- ทดสอบ curl: `p036_check.php` (change=77) = `{ok,found,status:"76"}` ✓ · `p036_save_batch.php` (2 หัวนุชา 76 + 1 หัววันเกา) = 2 บันทึกสำเร็จ + 1 "ไม่พบบิลนี้ใน MIH" ✓ · log row = CREATE_BY "WEB-P036" ✓ · ทดสอบเขียน DB ถูกกลับค่าเดิมแล้ว (status คืน 76, log_rows_left 0)
+- ทดสอบ browser: หน้า P036 = tab เดียว "รับบิลจากบัญชี" (disabled) + statusใหม่ 77 + "0 รายการ" ✓ · Enter ×2 (CDP) = `api/p036_check.php` ถูกสัง 2 ครั้ง + 2 แถวในตาราง ✓ · ปุ่มบันทึก → modal ยืนยัน → "ใช่" = `api/p036_save_batch.php` ถูกสัง 1 ครั้ง + modal สรุป "บันทึกสำเร็จ 2 ใบ" + 0 ล้มเหลว + ตารางรีเซต "0 รายการ" ✓
+- **รหัสเข้าหน้า P036 = 8293** (ผู้ใช้สั่ง "P036 มีรหัสเข้าหน้าเว็บ คือ 8293" 2026-12-03): gate modal "กรุณาป้อนรหัสผ่าน" (password maxlength 4 + ปุ่ม "เปิด" + error "รหัสผ่านไม่ถูกต้อง") ขึ้นมาตอนเปิดหน้า — ก่อนผ่านรหัส: `#p036Tabs` + `#p036WindowContent` ซ่อน (`display:none`) · รหัสผิด = แสดง error + modal อยู่ดู · รหัส 8293 = ปิด modal + แสดง tabs (flex) + workspace (block) + ห้ามสลับ tab (cache `?v=20261202c`)
+- **Status = ready** — ผู้ใช้ประกาศ "P036 พร้อมใช้งาน" (2026-12-03): ตั้ง `data/modules.php` P036 status ready (badge "Status" อยู่แล้ว)
+- **เอาปุ่มบันทึก/รีเซต/ตารางออก (2026-12-03)**: ผู้ใช้สั่ง "P036 ไม่มีปุ่มบันทึก,รีเซต และไม่มีตารางรายการใบสำคัญ เอาออก" — ตัด `.p036-action-bar` (ปุ่มบันทึก+รีเซต) + `.p036-history-card` (ตาราง "รายการใบสำคัญ") + modal ยืนยัน + modal สรุป + CSS/JS ที่เกี่ยวกัน (records/currentRecords/renderHistory/saveBill/doSave) — **Enter = check + บันทึกทันที** (ตรงตาม C# — status 76 = บันทึกทันทีผ่าน `api/p036_save_batch.php`) (cache `?v=20261203a`)
+  - layout เปลี่ยนเป็นคอลั่นเดียว (ไม่มี right-column)
+  - ทดสอบ browser: ไม่มี saveBtn/resetBtn/historyCard ✓ · Enter `IVVN6812-5434` (status 76) = "Success" + footer "บันทึก IVVN6812-5434 เรียบร้อยแล้ว" ✓ · DB test row ถูกกลับค่าเดิม (status คืน 76, log_rows_left 0) ✓
+
+## P123 รับบิลจากธุรการ — copy จาก P036, tab เดียว + status 61→65 / 63→65 (2026-12-04)
+- ผู้ใช้สั่ง "หน้าต่อไป P123 โดยคัดลอกจาก P036 - P123 มี API แยกเป็นของตัวเอง - มี 1 tab รับบิลจากธุรการ เปลี่ยนสถานะจาก 61=>65, 63=>65"
+- C# อ้างอิง: `frm_ChangeBill_Store.cs` — `Chang_Status()`: status 61 → UPDATE 65 + INSERT log (status='61', change='65', desc='คลังสินค้า-รับบิลจากธุรการ') · status 63 → UPDATE 65 + INSERT log (status='63', change='65') · status 65 → บิลซ้ำ + modal · อื่น ๆ → "ยังไม่ส่งบิล"
+- `assets/js/p123-bill-from-office.js` (`window.P123BillFromOffice = { mount }`, cache `?v=20261204a`): copy โครง P036 — ต่างคือ **tab เดียว "รับบิลจากธุรการ"** + **status 61→65 และ 63→65** (`tabSourceStatuses = ["61","63"]`) + remark "***หมายเหตุ  Status 61 => 65 / Status 63 => 65" + ฟุตเตอร์ "สถานะใหม่: 65" + **ไม่มี gate** (ผู้ใช้ยังไม่ระบุรหัส)
+- **API แห่ง P123**: `api/p123_check.php` (POST `{connectionId, vnos, change}` — check status + บิลซ้ำ, change=65) + `api/p123_save_batch.php` (POST `{connectionId, vnosList, change, desc}` — loop INSERT log (CREATE_BY='WEB-P123') + UPDATE MIH, desc="คลังสินค้า-รับบิลจากธุรการ") — PHP 7.3 (ห้าม fn())
+- `portal.js` (cache `?v=20261204a`): renderer P123 (`#p123Root`, กลุ่มคลังสินค้า/รายการระดับคลังสินค้า) + mount `window.P123BillFromOffice`; `index.php` เพิ่ม `<script src="assets/js/p123-bill-from-office.js?v=20261204a">`
+- ทดสอบ curl: `p123_check.php` (change=65) = `{ok,found,status:"61"}` / `{ok,found,status:"63"}` / `{ok,found:false}` ✓ · `p123_save_batch.php` = 61→65 สำเร็จ (log status='61') + 63→65 สำเร็จ (log status='63') ✓ · บิลซ้ำ = `{ok:false, reason:"บิลซ้ำ (บันทึกแล้ว)"}` + duplicate record ✓ · ทดสอบเขียน DB ถูกกลับค่าเดิมแล้ว (status คืน 61/63, log_rows 0)
+- ทดสอบ browser: หน้า P123 = tab เดียว "รับบิลจากธุรการ" (disabled) + statusใหม่ 65 + remark 2 บรรทัด ✓ · Enter `IVN6612-4925` (status 61) = "Success" + footer "บันทึก IVN6612-4925 เรียบร้อยแล้ว" ✓ · DB test row ถูกกลับค่าเดิมแล้ว
+- **Status = ready** — ผู้ใช้ประกาศ "P060 และ P123 พร้อมใช้งานแล้ว" (2026-12-04): ตั้ง `data/modules.php` P060 (2 จุด: บัญชี + คลังสินค้า) + P123 status ready
+- **รหัสเข้าหน้า P123 = 2846** (ผู้ใช้สั่ง "P123 รหัสผ่านเข้าคือ 2846" 2026-12-04): gate modal "กรุณาป้อนรหัสผ่าน" (password maxlength 4 + ปุ่ม "เปิด" + error "รหัสผ่านไม่ถูกต้อง") ขึ้นมาตอนเปิดหน้า — ก่อนผ่านรหัส: `#p123Tabs` + `#p123WindowContent` ซ่อน (`display:none`) · รหัสผิด = แสดง error + modal อยู่ดู · รหัส 2846 = ปิด modal + แสดง tabs (flex) + workspace (block) + ห้ามสลับ tab (cache `?v=20261204b`)
+
+## P091 ตั้งราคาสินค้า — 6 tabs (UX/UI จาก demo, ยังไม่มี API) (2026-12-08)
+- ผู้ใช้สั่ง "หน้าต่อไป P091 ดูตัวอย่างได้ที่ demo/P091-demo.html ทำแค่ UX/UI เท่านั้น"
+- C# อ้างอิง: ยังไม่มี (demo HTML เท่านั้น)
+- `assets/js/p091-product-price.js` (`window.P091ProductPrice = { mount }`, cache `?v=20261208a`): copy จาก demo — 6 tabs: **ราคาขาย / ราคาซื้อ / ตั้งราคาสินค้าล่วงหน้า / ตั้งราคาสินค้าล่วงหน้า Odoo / Check Price / Check Price Group**
+  - Search panel: ตั้งราคาตาม (dropdown: สินค้า/กลุ่มสินค้า/ยี่ห้อสินค้า) + รหัสสินค้า (input) + ปุ่ม "เลือก" + ชื่อสินค้า (display)
+  - ตาราง 2 section: **เก่า** (อ่านอย่างเดียว) + **ใหม่** (แก้ไขได้: คำอธิบายราคา, ราคา, หน่วยนับ)
+  - ปุ่ม: **บันทึก** (เขียว) + **Reset** (เทา)
+  - Footer: ข้อความสถานะ + รหัสสินค้า
+  - Toast notifications
+  - Mock data: 2 สินค้า (10300019, 10010246) — ยังไม่มี API จริง
+- `portal.js` (cache `?v=20261208a`): renderer P091 (`#p091Root`, กลุ่มจัดซื้อ/Price Config) + mount `window.P091ProductPrice`; `index.php` เพิ่ม `<script src="assets/js/p091-product-price.js?v=20261208a">`
+- ทดสอบ browser: 6 tabs ✓ · active tab = "ราคาขาย" ✓ · product code 10300019 + ชื่อสินค้า ✓ · old rows 3 + new rows 14 ✓ · คลิกแถว → selected ✓ · แก้ราคา → บันทึกสำเร็จ (toast + footer) ✓ · Reset ✓ · สลับสินค้า 10010246 ✓ · สลับ tab "ราคาซื้อ" ✓
+- **แยกหน้าตาม tab (2026-12-08)**: ผู้ใช้สั่ง "P091 แบ่งหน้าต่างๆ ออกเป็น Tab แยกจากกัน ตอนนี้มีแค่ tab ราคาขาย เมื่อเปิด Tab อื่นๆ ก็จะไม่เห็นหน้านี้ ให้แสดงหน้าอื่น ซึ่งตอนนี้หน้าอื่นยังไม่มีให้ขึ้นว่า รอดำเนินงาน" — เพิ่ม `#p091SaleContent` (เนื้อหา ราคาขาย) + `#p091PlaceholderContent` (placeholder "รอดำเนินงาน" + ไอคอน 🚧) + CSS `.p091-placeholder` + JS `updateTabContent()` สลับแสดง/ซ่อนตาม `activeTab` — tab "sale" = แสดงเนื้อหา, tab อื่น = แสดง placeholder (cache `?v=20261208b`)
+  - ทดสอบ: tab1 = แสดงเนื้อหา ✓ · tab2 = แสดง placeholder "รอดำเนินงาน" ✓ · กลับ tab1 = แสดงเนื้อหา ✓
+- **Tab2 ราคาซื้อ — UX/UI จาก demo (2026-12-08)**: ผู้ใช้สั่ง "P091 tab2 ราคาซื้อ ดู demo ได้ที่ demo/P091-supplier-demo.html ทำ Ux/UI เท่านั้น" — เพิ่ม `#p091PurchaseContent` + CSS + JS logic (cache `?v=20261208c`):
+  - Search panel: ตั้งราคาตาม (สินค้า/กลุ่มสินค้า/Supplier) + รหัสสินค้า + ปุ่ม "เลือก" + ชื่อสินค้า + ปุ่ม "ตรวจสอบรายการซื้อที่ต้องรวม VAT" (เหลือง)
+  - Supplier toolbar: ปุ่ม "Add Supplier" (เขียว) + "Delete Supplier" (แดง)
+  - ตาราง 10 คอลัมน์: รหัสสินค้า / รายละเอียดสินค้า / STPsp / No. / คำอธิบายซื้อ (แก้ไขได้) / ต้นทุน (แก้ไขได้) / ส่วนลด% รายการ 1 (แก้ไขได้) / ส่วนลด% รายการ 2 (แก้ไขได้) / ราคาหลังหักส่วนลด (คำนวณอัตโนมัติ) / หน่วยนับ (dropdown)
+  - ปุ่ม: SAVE (เขียว) + Reset (เทา)
+  - Footer: ข้อความสถานะ + รหัสสินค้า
+  - Mock data: 2 สินค้า (11100079, 10300019) — ยังไม่มี API จริง
+  - ฟังก์ชัน: `calculateNetPrice()` คำนวณราคาหลังหักส่วนลด 2 ชั้น · `renderPurchaseRows()` วาดตาราง · `loadPurchaseProduct()` โหลดสินค้า · Add/Delete Supplier · SAVE/Reset · ตรวจสอบ VAT
+  - ทดสอบ: tab2 = แสดงเนื้อหา ราคาซื้อ ✓ · Add Supplier (2→3 แถว) ✓ · Delete Supplier (3→2 แถว) ✓ · แก้ต้นทุน + SAVE = footer "บันทึก Supplier 2 รายการแล้ว · มูลค่าราคาซื้อรวม ฿828" ✓ · สลับ tab1/tab3 = แสดง/ซ่อนถูกต้อง ✓
+- **เอาปุ่ม "ตรวจสอบรายการซื้อที่ต้องรวม VAT" ออก (2026-12-08)**: ผู้ใช้สั่ง "P091 Tab2 ปุ่มตรวจสอบรายการซื้อที่ต้องรวม VAT เอาออก" — ตัด `#p091VatButton` จาก markup + CSS `.p091-vat-button` + JS event listener (cache `?v=20261208d`)
+  - ทดสอบ: ปุ่ม VAT หายไป ✓ · เนื้อหาราคาซื้อยังทำงานปกติ ✓
+- **Tab1 "ตั้งราคาตาม" เหลือแค่ "สินค้า" (2026-12-08)**: ผู้ใช้สั่ง "P091 tab1 ตั้งราคาตาม Option มีแค่ สินค้า" — ตัด option "กลุ่มสินค้า" + "ยี่ห้อสินค้า" จาก `#p091PriceType` dropdown (cache `?v=20261208e`)
+  - ทดสอบ: dropdown มีแค่ "สินค้า" (1 option) ✓
+- **Tab2 "ตั้งราคาตาม" เหลือแค่ "สินค้า" (2026-12-08)**: ผู้ใช้สั่ง "P091 tab2 ตั้งราคาตาม Option มีแค่ สินค้า" — ตัด option "กลุ่มสินค้า" + "Supplier" จาก `#p091PurchasePriceBy` dropdown (cache `?v=20261208f`)
+  - ทดสอบ: dropdown มีแค่ "สินค้า" (1 option) ✓
+- **เชื่อม API จริง + Follow C# Logic (2026-12-08)**: ผู้ใช้สั่ง "P091 source C# ของ Tab1 และ Tab2 ... ให้อ่านแล้ววิเคราะห์ เอามาปรับใช้ให้เหมาะสมกับ P091" + ตอบคำถาม "1. ต้องการให้ทำตาม C# 2. ยัง ต้องสร้างใหม่ 3. 'คำอธิบาย [cost/dis1/dis2]' ตามนี้เลย" — สร้าง 4 APIs + แก้ JS ตาม C# (cache `?v=20261208g`):
+  - **APIs ใหม่**:
+    - `api/p091_sale_load.php` — โหลดราคาขาย (STPsp='1') จากตาราง STP + STK
+    - `api/p091_sale_save.php` — บันทึกราคาขาย (UPDATE/INSERT ตาม STPchar)
+    - `api/p091_buy_load.php` — โหลดราคาซื้อ (STPsp='2') จาก STP + tb_STPdetail
+    - `api/p091_buy_save.php` — บันทึกราคาซื้อ (2 ตาราง: STP + tb_STPdetail, STPdesc = "คำอธิบาย [cost/dis1/dis2]")
+  - **Tab1 (ราคาขาย) — Edit Restriction ตาม C#**:
+    - แถว 5-7 (F, G, H) — แก้ได้เฉพาะราคา (STPprice), STPdesc เป็น readonly
+    - แถวอื่น — แก้ไข STPdesc + STPprice + STPunit ได้
+  - **Tab2 (ราคาซื้อ) — Calculator + Validation ตาม C#**:
+    - `calculator()` — คำนวณราคาอัตโนมัติเมื่อแก้ cost/dis1/dis2: `price = cost * (1 - dis1/100) * (1 - dis2/100)`
+    - `dis2 validation` — ต้องมี dis1 > 0 ก่อนแก้ไข dis2 (ถ้า dis1=0 → toast "โปรดระบุส่วนลดรายการที่ 1")
+    - `STPdesc format` — บันทึกเป็น "คำอธิบาย [cost/dis1/dis2]" ตาม C#
+  - **ทดสอบ API**: `p091_sale_load.php` (vnos=10300019) = `{ok:true, rows:[3 แถว]}` ✓ · `p091_buy_load.php` (vnos=10300019) = `{ok:true, rows:[]}` (ไม่มีข้อมูลราคาซื้อ — ถูกต้อง) ✓
+- **Autocomplete + Clear Button (2026-12-08)**: ผู้ใช้สั่ง "P091 tab1 และtab2 - เอาปุ่มเลือก ออก - TextField รหัสสินค้า ใช้เป็น Autocomplete... - TextField รหัสสินค้า เมื่อเลือกรายการแล้วจะมีปุ่มที่กด x เพื่อเคลียร์ textfield" — สร้าง `api/p091_autocomplete.php` + แก้ JS (cache `?v=20261208h`):
+  - **API ใหม่**: `api/p091_autocomplete.php` — ค้นหาสินค้า (TOP 10) จาก STK ตามเงื่อนไข: `STKgroup != '996' AND STKhide = 0 AND STKlock = 0 AND STKcode LIKE '%keyword%'`
+  - **Tab1 + Tab2 — Autocomplete**:
+    - ลบปุ่ม "เลือก" ออกจากทั้ง 2 tabs
+    - เพิ่ม autocomplete dropdown แสดงผลเมื่อพิมพ์ (debounce 300ms)
+    - แสดง STKcode + STKdescT1 ใน dropdown
+    - คลิก Item → เลือกสินค้า + โหลดข้อมูลอัตโนมัติ
+    - กด Enter → โหลดสินค้าจากรหัสที่พิมพ์
+  - **Tab1 + Tab2 — Clear Button (×)**:
+    - แสดงปุ่ม × เมื่อมีข้อความใน TextField
+    - คลิก × → เคลียร์ข้อความ +ซ่อน dropdown + focus กลับมาที่ TextField
+    - CSS: ปุ่มกลมสีเทาposition:absolute ขวาใน input
+  - **ทดสอบ API**: `p091_autocomplete.php` (keyword=103) = `{ok:true, rows:[10 รายการ]}` ✓
+- **เปิดหน้าเปล่า — ไม่โหลดข้อมูลอัตโนมัติ (2026-12-08)**: ผู้ใช้สั่ง "P091 tab1,2 เปิดหน้ามาไม่มีข้อมูล ไม่มีการดึงข้อมูลขึ้นมาแสดง ผู้ใช้จะเป็นคนทำเอง" — แก้ JS (cache `?v=20261208i`):
+  - ลบค่า default จาก input fields (Tab1: `value="10300019"` → `value=""`, Tab2: `value="11100079"` → `value=""`)
+  - แก้ initialization code: ไม่โหลด mock data เมื่อเปิดหน้า — เริ่มด้วยตารางว่าง
+  - ผู้ใช้ต้องค้นหา/เลือกสินค้าเองผ่าน autocomplete หรือพิมพ์รหัสแล้วกด Enter
+- **Clear Button สำหรับชื่อสินค้า + Label position (2026-12-08)**: ผู้ใช้สั่ง "tab1 tab2 - textfield รหัสสินค้า clearText - textarea ชื่อสินค้า ClearText - lable ชื่อสินค้า ต้องลงมาอยู่หน้า Textarea" — แก้ JS (cache `?v=20261208j`):
+  - **Tab1 + Tab2 — ชื่อสินค้า (Product Name)**:
+    - เพิ่ม wrapper div (`.p091-product-name-wrapper`) + clear button (×)
+    - Label "ชื่อสินค้า" มี `for` attribute ชี้ไปที่ product name div
+    - Clear button แสดงเมื่อมีชื่อสินค้า — คลิก × → เคลียร์ชื่อสินค้า
+    - CSS: `.p091-product-name-wrapper{position:relative;grid-column:2/4}` + clear button positioned absolute
+  - ** renderAll() + renderPurchaseRows()**: แสดง/ซ่อน clear button ตามชื่อสินค้ามีอยู่หรือไม่
+- **เอา Clear Button ออกจากชื่อสินค้า (2026-12-08)**: ผู้ใช้สั่ง "tab1 tab2 - รหัสสินค้า เริ่มต้น ไม่มีค่า value = '' - textarea ชื่อสินค้า ไม่ต้องมีปุ่ม ClearText" — แก้ JS (cache `?v=20261208k`):
+  - **Tab1 + Tab2 — ชื่อสินค้า (Product Name)**:
+    - ลบ clear button (×) ออกจากชื่อสินค้าทั้ง 2 tabs
+    - ลบ wrapper div — กลับไปเป็น `<div class="p091-product-name">` ตรงๆ
+    - ลบ CSS `.p091-product-name-wrapper`
+    - ลบ event listeners + renderAll/renderPurchaseRows ที่แสดง/ซ่อน clear button
+  - **Tab1 + Tab2 — รหัสสินค้า (Product Code)**:
+    - ค่าเริ่มต้น: `value=""` (ว่างเปล่า) ✓
+    - Clear button (×) remains — คลิก → `value=""` + ซ่อน dropdown + focus
+- **แก้ Default Values ที่ยังเหลืออยู่ (2026-12-08)**: ผู้ใช้แจ้งว่า "P091 tab1 เปิดหน้าขึ้นมายังเห็น textfield รหัสสินค้า มีค่า 10300019 อยู่เลย tab2 ด้วยยังเห็นค่า textfield มีค่า 10300019 และ ชื่อสินค้ายังแสดงอยู่เลย" — แก้ JS (cache `?v=20261208l`):
+  - **ปัญหา**: Variables `currentProductCode` และ `currentPurchaseProductCode` ยังถูก initialize ด้วยค่า default ("10300019" และ "11100079") + Footer HTML มีค่า hardcoded
+  - **แก้ไข**:
+    - `var currentProductCode = ""` (แทน "10300019")
+    - `var currentPurchaseProductCode = ""` (แทน "11100079")
+    - Footer HTML: `<strong id="p091FooterProduct"></strong>` (ว่างเปล่า)
+    - Footer HTML: `<strong id="p091PurchaseFooterProduct"></strong>` (ว่างเปล่า)
+  - **ผลลัพธ์**: เปิดหน้า → TextField ว่างเปล่า + Footer ว่างเปล่า + ตารางว่างเปล่า
+- **Reset Button — เคลียร์ทุกอย่าง (2026-12-08)**: ผู้ใช้สั่ง "tab 1 tab 2 ปุ่ม reset เป็นการเคลียทุกอย่างเดหมือนเปิดหน้าขึ้นมาใหม่" — แก้ JS (cache `?v=20261208m`):
+  - **Tab1 Reset**: `currentProductCode = ""` + `workingData = { name: "", old: [], new: [] }` + เคลียร์ TextField + Footer + ตาราง
+  - **Tab2 Reset**: `currentPurchaseProductCode = ""` + `purchaseWorkingRows = []` + เคลียร์ TextField + Footer + ตาราง
+  - **พฤติกรรม**: คลิก Reset → กลับสู่สถานะเริ่มต้น (เหมือนเปิดหน้าใหม่) — ว่างเปล่าทั้งหมด
+- **แก้ Autocomplete SQL — starts with (2026-12-08)**: ผู้ใช้สั่ง "แก้ไข sql autocomplete จากเงื่อนไข WHERE STKcode LIKE '%<keyword>%' เป็น AND STKcode LIKE '<keyword>%'" — แก้ `api/p091_autocomplete.php`:
+  - **เปลี่ยน**: `LIKE '%keyword%'` (contains anywhere) → `LIKE 'keyword%'` (starts with)
+  - **ผลลัพธ์**: ค้นหาเฉพาะรหัสสินค้าที่ **เริ่มด้วย** keyword (ไม่ใช่แค่มี keyword อยู่ในข้อความ)
+  - **ทดสอบ**: keyword="103" → พบ 10 รายการ (10300000, 10300001, ...) ✓ · keyword="10300029" → ไม่พบ (เพราะ `STKhide = -1`)
+- **แก้ Bug — Tab2 ไม่แสดงข้อมูล (2026-12-08)**: ผู้ใช้แจ้งว่า "แล้วทำไม ไม่มีข้อมูลใน dataTable" — แก้ JS (cache `?v=20261208n`):
+  - **ปัญหา**: `renderPurchaseRows` พยายามเข้าถึง `purchaseProducts[currentPurchaseProductCode].name` ซึ่ง `purchaseProducts` เป็น mock data เก่าที่ไม่มีสินค้าที่โหลดจาก API → `undefined.name` → Error
+  - **แก้ไข**:
+    - เพิ่มตัวแปร `currentPurchaseProductName` เพื่อเก็บชื่อสินค้าจาก API
+    - `loadPurchaseProduct`: บันทึก `currentPurchaseProductName = data.rows[0].STKdescT1`
+    - `renderPurchaseRows`: ใช้ `currentPurchaseProductName` แทน `purchaseProducts[...].name`
+  - **ทดสอบ**: สินค้า 10300000 (มีราคาซื้อ STPsp='2') → แสดงข้อมูลในตารางถูกต้อง ✓
+- **Tab2 Autocomplete — เฉพาะสินค้าที่มีราคาซื้อ (2026-12-08)**: ผู้ใช้สั่ง "tab2 แก้ไข autocomplete" + SQL ที่ LEFT JOIN กับ STP (STPsp='2') — สร้าง `api/p091_autocomplete_buy.php` (cache `?v=20261208o`):
+  - **SQL ใหม่**: LEFT JOIN กับ subquery `(SELECT STPcode, STPsp FROM STP WHERE STPsp='2' GROUP BY STPcode, STPsp)` + เงื่อนไข `SP.STPcode IS NOT NULL`
+  - **ผลลัพธ์**: แสดงเฉพาะสินค้าที่มีราคาซื้อ (STPsp='2') เท่านั้น
+  - **ทดสอบ**: keyword="103" → พบ 10 รายการ (มีราคาซื้อ) ✓ · keyword="10300004" → ไม่พบ (ไม่มีราคาซื้อ) ✓
+  - **JS**: Tab2 autocomplete เรียก `p091_autocomplete_buy.php` (แทน `p091_autocomplete.php`)
+- **เอา "ตั้งราคาตาม" ออก (2026-12-08)**: ผู้ใช้สั่ง "tab1,2 เอา ตั้งราคาตาม ออก" — แก้ JS (cache `?v=20261208p`):
+  - **Tab1**: ลบ `<label for="p091PriceType">ตั้งราคาตาม</label>` + `<select id="p091PriceType">` + `<span></span>`
+  - **Tab2**: ลบ `<label for="p091PurchasePriceBy">ตั้งราคาตาม</label>` + `<select id="p091PurchasePriceBy">` + `<span></span>`
+  - **ผลลัพธ์**: Search panel เหลือแค่ "รหัสสินค้า" + "ชื่อสินค้า" — ไม่มี dropdown "ตั้งราคาตาม"
+- **Tab1 — ขยายขนาด Textfield/Textarea 2 เท่า (2026-12-08)**: ผู้ใช้สั่ง "tab1 จัดเรียง textfield ค้นหาใหม่ดังนี้ รหัสสินค้า [textfield] เพิ่มขนาด textfield 2เท่า ชื่อสินค้า [textarea] เพิ่มขนาด textarea 2เท่า" — แก้ CSS (cache `?v=20261208q`):
+  - **รหัสสินค้า (Product Code)**: `grid-template-columns: 85px 205px auto` → `85px 410px auto` (2x)
+  - **ชื่อสินค้า (Product Name)**: `min-height: 48px` → `min-height: 96px` (2x)
+  - **ผลลัพธ์**: Textfield รหัสสินค้า กว้างขึ้น 2 เท่า, Textarea ชื่อสินค้า สูงขึ้น 2 เท่า
+- **Tab1 — ย้าย "ชื่อสินค้า" ไปซ้าย (2026-12-08)**: ผู้ใช้สั่ง "tab1 ย้ายชื่อสินค้า ไปไว้ทางซ้ายของหน้า" — แก้ JS (cache `?v=20261208r`):
+  - **สลับลำดับ HTML**: "ชื่อสินค้า" (label + textarea) อยู่ก่อน, "รหัสสินค้า" (label + input) อยู่หลัง
+  - **ผลลัพธ์**: "ชื่อสินค้า" อยู่ทางซ้าย/บน, "รหัสสินค้า" อยู่ทางขวา/ล่าง
+- **Tab1 — กลับลำดับเดิม (2026-12-08)**: ผู้ใช้สั่ง "TAB1 ควรเห็น 'รหัสสินค้า' อยู่ก่อน (ซ้าย/บน), 'ชื่อสินค้า' อยู่หลัง (ขวา/ล่าง)" — แก้ JS (cache `?v=20261208s`):
+  - **กลับลำดับ HTML**: "รหัสสินค้า" (label + input) อยู่ก่อน, "ชื่อสินค้า" (label + textarea) อยู่หลัง
+  - **ผลลัพธ์**: "รหัสสินค้า" อยู่ทางซ้าย/บน, "ชื่อสินค้า" อยู่ทางขวา/ล่าง (กลับเป็นลำดับเดิม)
+- **Tab1 — "ชื่อสินค้า" อยู่ row ถัดไป (2026-12-08)**: ผู้ใช้สั่ง "tab1 ชื่อสินค้า อยู่ row ถัดไป" — แก้ CSS (cache `?v=20261208t`):
+  - **เพิ่มระยะห่าง**: `gap: 8px 10px` → `gap: 16px 10px` (ระยะห่างแนวตั้งมากขึ้น)
+  - **จัดตำแหน่ง**: `align-items: center` → `align-items: start` (จัดตำแหน่งบน)
+  - **Label**: เพิ่ม `padding-top: 8px` (จัดตำแหน่งให้ตรงกับ input)
+  - **ชื่อสินค้า**: `grid-column: 2/4` → `grid-column: 1/4` (span ทุกคอลัมน์) + `margin-top: 8px` (เพิ่มระยะห่าง)
+  - **ผลลัพธ์**: "ชื่อสินค้า" อยู่ row ถัดไปอย่างชัดเจน พร้อมระยะห่างที่เหมาะสม
+- **Tab1 — Grid 2 คอลัมน์ (2026-12-08)**: ผู้ใช้สั่ง "row 1 col 1 รหัสสินค้า, row1 col 2 textfield, row 2 col 1 ชื่อสินค้า, row 2 col 2 textarea" — แก้ CSS (cache `?v=20261208u`):
+  - **Grid 2 คอลัมน์**: `grid-template-columns: 85px 410px auto` → `grid-template-columns: 85px 410px`
+  - **ชื่อสินค้า**: ลบ `grid-column:1/4` + `margin-top:8px` (อยู่ col 2 ตาม grid)
+  - **ผลลัพธ์**: 
+    - Row 1, Col 1: "รหัสสินค้า" (label, 85px)
+    - Row 1, Col 2: textfield (410px)
+    - Row 2, Col 1: "ชื่อสินค้า" (label, 85px)
+    - Row 2, Col 2: textarea (410px)
+- **Tab2 — Grid 2 คอลัมน์ (2026-12-08)**: ผู้ใช้สั่ง "ทำแบบเดียวกันกับ Tab2" — แก้ CSS (cache `?v=20261208v`):
+  - **Grid 2 คอลัมน์**: `grid-template-columns: 74px 215px auto` → `grid-template-columns: 85px 410px`
+  - **เพิ่มระยะห่าง**: `gap: 8px 10px` → `gap: 16px 10px`
+  - **จัดตำแหน่ง**: `align-items: center` → `align-items: start`
+  - **Label**: เพิ่ม `padding-top: 8px`
+  - **ผลลัพธ์**: Tab2 ใช้ Grid 2 คอลัมน์เหมือน Tab1 — Row 1: รหัสสินค้า + textfield, Row 2: ชื่อสินค้า + textarea
+- **Tab2 — แก้ Reset ไม่เคลียร์ชื่อสินค้า (2026-12-08)**: ผู้ใช้แจ้งว่า "tab2 ปุ่ม reset กดแล้ว textarea ชื่อสินค้า ไม่ถูก clear" — แก้ JS (cache `?v=20261208w`):
+  - **ปัญหา**: Reset handler ไม่เคลียร์ `currentPurchaseProductName` → textarea ยังแสดงชื่อสินค้าเก่า
+  - **แก้ไข**: เพิ่ม `currentPurchaseProductName = ""` ใน Reset handler
+  - **ผลลัพธ์**: คลิก Reset →เคลียร์ทั้งรหัสสินค้า + ชื่อสินค้า + ตาราง
+- **Tab2 — Add/Delete Supplier constraints (2026-12-08)**: ผู้ใช้สั่ง "tab2 ปุ่ม Add Supplier และปุ่ม Delete Supplier ถ้าไม่มี row ใน dataTable ก็ไม่ทำงาน - ปุ่ม Add Supplier addได้ถึง Z เท่านั้น" — แก้ JS (cache `?v=20261208x`):
+  - **Add Supplier**: เพิ่มตรวจสอบ `if (purchaseWorkingRows.length >= 26)` → toast "เพิ่มได้สูงสุด 26 รายการ (A-Z)" + return
+  - **Delete Supplier**: มีตรวจสอบอยู่แล้ว `if (!purchaseWorkingRows.length)` → toast "ไม่มี Supplier ให้ลบ" + return
+  - **ผลลัพธ์**: 
+    - Add Supplier: ไม่ทำงานเมื่อถึง Z (26 แถว)
+    - Delete Supplier: ไม่ทำงานเมื่อไม่มีแถว
+- **Tab2 — Add Supplier ต้องโหลดสินค้าก่อน (2026-12-08)**: ผู้ใช้สั่ง "tab2 ปุ่ม Add Supplier ถ้าไม่มี row ใน dataTable ก็ไม่ทำงาน" — แก้ JS (cache `?v=20261208y`):
+  - **เพิ่มตรวจสอบ**: `if (!currentPurchaseProductCode)` → toast "กรุณาค้นหาสินค้าก่อนเพิ่ม Supplier" + return
+  - **ผลลัพธ์**: ต้องค้นหาสินค้าก่อนจึงจะเพิ่ม Supplier ได้
+- **Tab1 — Datatable สีพื้นหลังตามการแก้ไขได้ (2026-12-08)**: ผู้ใช้สั่ง "P091 tab1 datatable ใหม่ col คำอธิบายราคา ช่องไหนแก้ไขไม่ได้ให้พื้นหลังเป็นสีขาว ช่องไหนแก้ไขได้ให้เป็นสีเขียวตามเดิม" — แก้ JS (cache `?v=20261208z`):
+  - **CSS เพิ่ม**: `.p091-readonly-cell input` → พื้นหลังสีขาว (`#ffffff`)
+  - **renderNewRows**: แถว 5-7 (F, G, H) ใช้ class `p091-readonly-cell` แทน `p091-editable-cell p091-description`
+  - **ผลลัพธ์**: 
+    - แถว 0-4, 8-13 (แก้ไขได้) → พื้นหลังสีเขียว
+    - แถว 5-7 (F, G, H — แก้ไขไม่ได้) → พื้นหลังสีขาว
+- **Tab1 — แก้ปัญหาคลิกแล้วพิมพ์ไม่ได้ (2026-12-09)**: ผู้ใช้แจ้งว่า "คลิกที่ input field แล้วเริ่มพิมพ์ -> ไม่สามารถพิมพ์ได้" — แก้ JS (cache `?v=20261209a`):
+  - **ปัญหา**: Click event listener บน `p091NewRows` เรียก `renderNewRows()` ทุกครั้งที่คลิก → input field loses focus ทันที
+  - **แก้ไข**: เพิ่มตรวจสอบ `if (target.tagName === "INPUT" || target.tagName === "SELECT") return;` — ไม่ re-render เมื่อคลิกที่ input/select
+  - **ผลลัพธ์**: 
+    - คลิกที่ input field → สามารถพิมพ์ได้ปกติ (ไม่ lose focus)
+    - คลิกที่ select → สามารถเลือกได้ปกติ (ไม่ lose focus)
+    - คลิกที่แถว (นอก input/select) → ยังเลือกแถวได้ตามเดิม
+- **Tab2 — แก้ปัญหาคลิกแล้วพิมพ์ไม่ได้ (2026-12-09)**: ผู้ใช้แจ้งว่า "tab2 ตาราง สินค้า col คำอธิบายซื้อ|colต้นทุน|colส่วนลด%รายการ1|colส่วนลด%รายการ2|colหน่วยนับ ก็เป็นเหมือนกัน" — แก้ JS (cache `?v=20261209b`):
+  - **ปัญหา**: Click event listener บน `p091SupplierRows` เรียก `renderPurchaseRows()` ทุกครั้งที่คลิก → input field loses focus ทันที
+  - **แก้ไข**: เพิ่มตรวจสอบ `if (target.tagName === "INPUT" || target.tagName === "SELECT") return;` — ไม่ re-render เมื่อคลิกที่ input/select
+  - **ผลลัพธ์**: 
+    - คลิกที่ input field (คำอธิบายซื้อ, ต้นทุน, ส่วนลด) → สามารถพิมพ์ได้ปกติ
+    - คลิกที่ select (หน่วยนับ) → สามารถเลือกได้ปกติ
+    - คลิกที่แถว (นอก input/select) → ยังเลือกแถวได้ตามเดิม
+- **Tab2 — แก้ปัญหาพิมพ์ตัวเลขแล้ว cursor หลุด (2026-12-09)**: ผู้ใช้แจ้งว่า "tab2 ตาราง สินค้า colต้นทุน|colส่วนลด%รายการ1|colส่วนลด%รายการ2 คลิกช่องแล้วพิมพ์ตัวเลข ได้แค่ตัวเดียวก็หลุด cursor ไปเลย" — แก้ JS (cache `?v=20261209c`):
+  - **ปัญหา**: Input event listener เรียก `renderPurchaseRows()` ทุกครั้งที่พิมพ์ → table re-render → cursor หลุด
+  - **แก้ไข**: 
+    - ลบ `renderPurchaseRows()` ออกจาก input event listener
+    - แทนที่ด้วยอัปเดต price cell โดยตรง: `priceCell.textContent = formatPrice(row.price)`
+  - **ผลลัพธ์**: 
+    - พิมพ์ตัวเลขในช่องต้นทุน/ส่วนลด → cursor ไม่หลุด (สามารถพิมพ์ต่อเนื่องได้)
+    - ราคาหลังหักส่วนลด อัปเดตอัตโนมัติ (อัปเดตเฉพาะ cell ราคา)
+    - ไม่ re-render table ทั้งตาราง
+- **Tab1,2 — เอา event Enter ออกจาก textfield รหัสสินค้า (2026-12-09)**: ผู้ใช้สั่ง "tab1,2 textfield รหัสสินค้า เอา event กดปุ่ม enter แล้วค้นหาออกไป" — แก้ JS (cache `?v=20261209d`):
+  - **Tab1**: ลบ `$("p091ProductCode").addEventListener("keydown", ...)` — ไม่ค้นหาเมื่อกด Enter
+  - **Tab2**: ลบ `$("p091PurchaseProductCode").addEventListener("keydown", ...)` — ไม่ค้นหาเมื่อกด Enter
+  - **ผลลัพธ์**: กด Enter ในช่องรหัสสินค้า → ไม่ทำอะไร (ต้องคลิกที่ autocomplete dropdown เพื่อเลือกสินค้า)
+- **Tab1 — ดึงหน่วยนับจากตาราง STK (2026-12-09)**: ผู้ใช้สั่ง "tab1 ตารางใหม่ colหน่วยนับ แก้ไขให้ ดึงจาก STK ได้ไหม" — แก้ JS + สร้าง API (cache `?v=20261209e`):
+  - **สร้าง API ใหม่**: `api/p091_get_units.php` — ดึงชื่อหน่วยนับจากตาราง STK (STKuname1-5)
+  - **เพิ่มตัวแปร**: `productUnits = []` — เก็บหน่วยนับที่โหลดมา
+  - **แก้ `loadProduct()`**: โหลดหน่วยนับจาก API หลังโหลดข้อมูลสินค้า
+  - **แก้ `renderNewRows()`**: สร้าง unit options จาก `productUnits` แทน hardcode
+  - **แก้ `loadProduct()` mapping**: ใช้ `row.STPunit` (ID) แทน `row.STKuname` (ชื่อ)
+  - **แก้ `saveButton`**: ส่ง `STPunit: String(row.unit)` โดยตรง (ไม่ต้องแปลงจากชื่อเป็น ID)
+  - **ทดสอบ**: `p091_get_units.php` (vnos=10300000) → `{ok:true, units:[{ID:"1", Uname:"Set"}]}` ✅
+  - **ผลลัพธ์**: หน่วยนับจะดึงจากฐานข้อมูลตามสินค้าแต่ละตัว (ตรงกับ C#)
+- **Tab2 — ดึงหน่วยนับจากตาราง STK (2026-12-09)**: ผู้ใช้สั่ง "tab2 ตารางสินค้า colหน่วยนับ แก้ไขให้ ดึงจาก STK เหมือน ใน tab1" — แก้ JS (cache `?v=20261209f`):
+  - **แก้ `loadPurchaseProduct()`**: โหลดหน่วยนับจาก API หลังโหลดข้อมูลสินค้า
+  - **แก้ `renderPurchaseRows()`**: สร้าง unit options จาก `productUnits` แทน hardcode
+  - **แก้ `loadPurchaseProduct()` mapping**: ใช้ `row.STPunit` (ID) แทน `row.STKuname` (ชื่อ)
+  - **แก้ `saveButton`**: ส่ง `STPunit: String(row.unit)` โดยตรง (ไม่ต้องแปลงจากชื่อเป็น ID)
+  - **ผลลัพธ์**: หน่วยนับใน Tab2 จะดึงจากฐานข้อมูลตามสินค้าแต่ละตัว (ตรงกับ Tab1 และ C#)
+- **Tab1,2 — เพิ่มการยืนยันก่อนบันทึก (2026-12-09)**: ผู้ใช้สั่ง "tab1 ,2 ปุ่มบันทึก เมื่อคลิกมีการยืนยันก่อนบันทึกหรือไม่" → "ใช่ เพิ่มให้ที" — แก้ JS (cache `?v=20261209g`):
+  - **Tab1**: เพิ่ม `confirm("คุณต้องการ บันทึกใช่หรือไม่?")` ก่อนบันทึก
+  - **Tab2**: เพิ่ม `confirm("คุณต้องการ บันทึกใช่หรือไม่?")` ก่อนบันทึก
+  - **ผลลัพธ์**: ผู้ใช้ต้องกดยืนยันก่อนบันทึก (กด "ยกเลิก" → ไม่บันทึก) — ตรงกับ C#
+- **Tab1,2 — เปลี่ยน confirm() เป็น modal สวยๆ (2026-12-09)**: ผู้ใช้สั่ง "Tab1,2 การยืนยันก่อนบันทึก เปลี่ยนจาก showToast มาเป็น modalให้ดูสวยๆ ดีกว่า" — แก้ JS (cache `?v=20261209h`):
+  - **สร้าง modal HTML**: `#p091ModalBackdrop` + `#p091Modal` (หัวข้อ, ข้อความ, ปุ่ม ยกเลิก/บันทึก)
+  - **เพิ่ม CSS**: `.p091-modal-backdrop`, `.p091-modal`, `.p091-modal-btn` (gradient, shadow, hover effect)
+  - **เพิ่ม JS functions**: `showModal(title, message, callback)`, `hideModal()`
+  - **แก้ `p091SaveButton`**: แทนที่ `confirm()` ด้วย `showModal()` — callback = บันทึกข้อมูล
+  - **แก้ `p091PurchaseSaveButton`**: แทนที่ `confirm()` ด้วย `showModal()` — callback = บันทึกข้อมูล
+  - **ผลลัพธ์**: แสดง modal สวยๆ แทน `confirm()` — ผู้ใช้กด "บันทึก" → บันทึก, "ยกเลิก" → ไม่บันทึก
+- **Tab2 — เปลี่ยนข้อความปุ่มบันทึกเป็นภาษาไทย (2026-12-09)**: ผู้ใช้สั่ง "tab2 ปุ่ม save แก้ไข text เป็น บันทึก" — แก้ JS (cache `?v=20261209i`):
+  - **แก้ `p091PurchaseSaveButton`**: เปลี่ยนข้อความจาก "SAVE" → "บันทึก"
+  - **ผลลัพธ์**: ปุ่มบันทึกใน Tab2 แสดงข้อความ "บันทึก" (ตรงกับ Tab1)
+- **Tab1 — ตรวจสอบแถวในตารางก่อนแสดง modal (2026-12-09)**: ผู้ใช้สั่ง "tab1 ปุ่มบันทึก ควรตรวจสอบแถวในตารางก่อน ค่อยแสดง modal ยืนยัน" — แก้ JS (cache `?v=20261209j`):
+  - **เพิ่มการตรวจสอบ**: `validRows = workingData.new.filter(row => row.price > 0)` — นับแถวที่มีราคา > 0
+  - **ตรวจสอบ 1**: ถ้าไม่มีแถวที่มีราคา > 0 → แสดง toast "ไม่มีแถวที่มีราคา > 0 — กรุณากรอกราคาก่อนบันทึก" → ไม่แสดง modal
+  - **ตรวจสอบ 2**: ถ้ามีราคาติดลบ → แสดง toast "พบราคาติดลบ — กรุณาแก้ไขราคาให้ถูกต้อง" → ไม่แสดง modal
+  - **ผลลัพธ์**: ตรวจสอบข้อมูลก่อนแสดง modal — ถ้าข้อมูลไม่ถูกต้องจะไม่แสดง modal
+- **ยังไม่ได้ตั้ง status = ready** — รอผู้ใช้ประกาศ "P091 พร้อมใช้งาน"
+
+## P125 Update การจัดส่ง — 4 tabs (ขึ้นของแล้ว/ยังไม่ส่งของ/ส่งของไม่ได้/ส่งของแล้ว) + API แยก (2026-12-04)
+- ผู้ใช้สั่ง "หน้าต่อไป P125 คัดลอกมาจาก P123 ได้เลย - P125 มี API แยกเป็นของตัวเอง - P125 มี 4 tab ดังนี้"
+- C# อ้างอิง: `frm_ChangeBill_PrepDelivery.cs` — "Update การจัดส่ง"
+  - tab1 ขึ้นของแล้ว: 65→68, 67→68 (desc="จัดส่ง-ขึ้นของแล้ว") · รหัส 1597
+  - tab2 ยังไม่ส่งของ: 65→67 (desc="จัดส่ง-ยังไม่ส่งของ") · รหัส 6539
+  - tab3 ส่งของไม่ได้: 68→67 (desc="จัดส่ง-ส่งของไม่ได้") · รหัส 7573
+  - tab4 ส่งของแล้ว: 65→70, 68→70 (desc="จัดส่ง-ส่งของแล้ว") · รหัส 5371
+- `assets/js/p125-update-delivery.js` (`window.P125UpdateDelivery = { mount }`, cache `?v=20261204a`): copy โครง P123 + เพิ่ม 4 tabs — แต่ละ tab มีรหัสผ่านต่างกัน, Enter = check + บันทึกทันที, remark ตาม tab, ฟุตเตอร์ "สถานะใหม่" ตาม tab
+- **API แห่ง P125**: `api/p125_check.php` (POST `{connectionId, vnos, change}` — check status + บิลซ้ำ) + `api/p125_save_batch.php` (POST `{connectionId, vnosList, change, desc}` — loop INSERT log (CREATE_BY='WEB-P125') + UPDATE MIH) — PHP 7.3 (ห้าม fn())
+- `portal.js` (cache `?v=20261204b`): renderer P125 (`#p125Root`, กลุ่มจัดส่ง/รายการระดับจัดส่ง) + mount `window.P125UpdateDelivery`; `index.php` เพิ่ม `<script src="assets/js/p125-update-delivery.js?v=20261204a">`
+- ทดสอบ curl: `p125_check.php` (change=68) = `{ok,found,status:"65"}` / `{ok,found,status:"68",duplicate:...}` ✓ · `p125_save_batch.php` = 65→68 สำเร็จ (log status='65', desc="จัดส่ง-ขึ้นของแล้ว") ✓ · ทดสอบเขียน DB ถูกกลับค่าเดิมแล้ว (status คืน 65, log_rows 0)
+- ทดสอบ browser: gate รหัส 1597 = เปิด tab1 "ขึ้นของแล้ว" ✓ · Enter `COD76912-0009` (status 65) = "Success" + footer "บันทึก COD76912-0009 เรียบร้อยแล้ว" ✓ · DB test row ถูกกลับค่าเดิมแล้ว
+- **Tab1 เพิ่ม 3 dropdown fields (2026-12-04)**: ผู้ใช้สั่ง "P125 Tab1-ขึ้นของแล้ว เพิ่ม Dropdown 3 field" — เพิ่ม `api/p125_dropdown_data.php` (GET/POST `{connectionId}` → คืน `{ok, cars:[{id,CarID}], drivers:[{id,empName}]}`) + JS เพิ่ม 3 select fields ใน tab1:
+  - ทะเบียนรถ: `SELECT id,CarID FROM BI_CUBE.dbo.tb_CarID` (DisplayMember=CarID, ValueMember=id)
+  - พนักงานขับรถ: `SELECT id,empName FROM BI_CUBE.dbo.tb_empDriver` (DisplayMember=empName, ValueMember=id)
+  - รอบที่: fixed values 1,2,3,4,5
+  - Validation: tab1 ต้องเลือกทั้ง 3 dropdown ก่อนบันทึก (toast "กรุณาเลือก...")
+  - Dropdowns แสดงเฉพาะ tab1 (ขึ้นของแล้ว) — ซ่อนใน tab2/3/4
+  - ทดสอบ: dropdown โหลด 10 cars + 12 drivers + 5 rounds ✓ · validation ทำงาน ✓ · บันทึกสำเร็จเมื่อเลือกครบ ✓ · DB ทดสอบกลับค่าเดิมแล้ว (cache `?v=20261204b`)
+- **เพิ่ม 3 ฟีเจอร์จาก C# (2026-12-04)**: ผู้ใช้สั่ง "เพิ่มทั้ง 3 ฟีเจอร์" (saveShipment, MIHdelvDate, MIHref3) — แก้ `api/p125_save_batch.php` รับพารามิเตอร์เพิ่ม `tab`, `carID`, `driverID`, `round`:
+  - **Tab 1 (loaded)**: 
+    - 65→68: UPDATE `MIHdelvDate` + `MIHref3='[DriverName][yyyy-MM-dd]'` + INSERT `tb_ShipmentLog`
+    - 67→68: UPDATE `MIHref3` เท่านั้น (ไม่อัปเดต MIHdelvDate) + INSERT `tb_ShipmentLog`
+  - **Tab 4 (sent)**:
+    - 65→70: UPDATE `MIHdelvDate`
+  - JS ส่งพารามิเตอร์เพิ่มตาม tab (Tab 1 = carID/driverID/round, Tab 4 = tab="sent")
+  - ทดสอบ curl: Tab 1 (65→68) = status=68, MIHdelvDate=2026-12-08 16:12:13, MIHref3=กสิน[2026-12-08], tb_ShipmentLog: car=81-5565, driver=กสิน, round=1 ✓ · Tab 4 (65→70) = status=70, MIHdelvDate=2026-12-08 16:12:21 ✓ · DB ทดสอบกลับค่าเดิมแล้ว (cache `?v=20261204c`)
+- **Status = ready** — ผู้ใช้ประกาศ "P125 พร้อมใช้งาน" (2026-12-08): ตั้ง `data/modules.php` P125 status ready
+
+## P060 ส่งบิลให้สโตร์ — copy จาก P018, 4 tabs + API แยกของตัวเอง + รหัสผ่านต่างกันต่อ tab (2026-12-03)
+- ผู้ใช้สั่ง "หน้าต่อไป P060 คัดลอกจาก P018 ได้เลย P060 มี API แยกเป็นของตัวเอง — 4 TAB คล้ายกันและมีรหัสผ่านที่ต่างกัน: tab1 ส่งบิลให้สโตร์ (รหัสผ่าน=1379, status 60→61) · tab2 ส่งบิลโรงงาน (รหัสผ่าน=3917, status 2→62) · tab3 ส่งบิล MarketPlace (รหัสผ่าน=2648, status 27→61) · tab4 ส่งบิลห้าง (รหัสผ่าน=1904, status 22→61)"
+- `assets/js/p060-bill-send.js` (`window.P060BillSend = { mount }`, cache `?v=20261203a`): copy โครง P018 — 4 tabs: **ส่งบิลให้สโตร์ / ส่งบิลโรงงาน / ส่งบิล MarketPlace / ส่งบิลห้าง**, status เป้าตาม tab (61/62/61/61) + remark + ฟุตเตอร์ "สถานะใหม่" ตาม tab
+- **API แห่ง P060**: สร้าง `api/p060_check.php` (POST `{connectionId, vnos, change}` — check status + บิลซ้ำ) + `api/p060_save_batch.php` (POST `{connectionId, vnosList, change, desc}` — loop INSERT log (CREATE_BY='WEB-P060') + UPDATE MIH SET MIHstatus) — PHP 7.3 (ห้าม fn()) · JS P060 สัง่ `p060_check.php` / `p060_save_batch.php`
+- **รหัสผ่านต่างกันต่อ tab**: `gateCodes = {1379:store, 3917:factory, 2648:marketplace, 1904:hang}` — gate modal ขึ้นตอนเปิดหน้า; ก่อนผ่านรหัส tabs/workspace ซ่อน; รหัสผิด = error; รหัสถูกต้อง = เปิด tab ตามรหัส + ห้ามสลับ tab
+- `portal.js` (cache `?v=20261203a`): renderer P060 (`#p060Root`, กลุ่มลูกหนี้) + mount `window.P060BillSend`; `index.php` เพิ่ม `<script src="assets/js/p060-bill-send.js?v=20261203a">`
+- **ชื่อโปรแกรม = "ส่งบิลให้สโตร์" (2026-12-03)**: ผู้ใช้ถาม "P060 ชื่อโปรแกรมทำไมเปลี่ยน" → "ใช้ชื่อเดิม P060 ส่งบิลให้สโตร์" — เปลี่ยน `data/modules.php` P060 name เป็น "ส่งบิลให้สโตร์" + titlebar/futter ใน `p060-bill-send.js` (cache `?v=20261203b`)
+- ทดสอบ curl: `p060_check.php` (store, change=61) = `{ok,found,status:"60"}` ✓ · `p060_save_batch.php` (2 หัวนุชา status 60 + 1 หัววันเกา) = 2 บันทึกสำเร็จ + 1 "ไม่พบบิลนี้ใน MIH" ✓ · log row = CREATE_BY "WEB-P060" + status เดิม "60" ✓ · ทดสอบเขียน DB ถูกกลับค่าเดิมแล้ว (status คืน 60, log_rows_left 0)
+- ทดสอบ browser: gate (รหัสผิด = error, 1379 = tab สโตร์ + tabs disabled) ✓ · Enter ×2 = 2 แถว ✓ · ปุ่มบันทึก → modal ยืนยัน → "ใช่" = modal สรุป "บันทึกสำเร็จ 2 ใบ" + 0 ล้มเหลว + ตารางรีเซต "0 รายการ" ✓
+- **ตรงตาม C# `frm_ChangeBill_ADS.cs` (2026-12-03)**: ผู้ใช้สั่ง "source c# ของ P060 demo\file_ref\Tailor_Made\AppChangeStatuusBill\frm_ChangeBill_ADS.cs วิเคราะห์ แล้วเปรียบเทียบ เพื่อเอาไปใช้ สอบถามก่อนลงมือทำ" — สอบถามแล้วผู้ใช้เลือก: (1) เพิ่มเช็ค "ยกเลิกแล้ว" (status=1 + MIHcancel=-1) (2) ใช้ desc "ธุรการ-" (3) เพิ่ม parse "vnos|netsum" + เช็คยอดเงิน — สรุป:
+  - `api/p060_check.php`: SELECT `MIHstatus, MIHnetSUM, MIHcancel` + เช็ค `netsum_mismatch` (MIHnetSUM != netsum → "ยอดเงินไม่ตรงกัน") + เช็ค `cancelled` (status=1 + MIHcancel=-1 → "ยกเลิกแล้ว") + รับรูปแบบ `vnos|netsum` (QR code)
+  - `assets/js/p060-bill-send.js`: parse `|` ในช่องเลขที่ (vnos = ก่อน `|`, netsum = หลัง `|`) + ส่ง `netsum` ไป API + แสดงผล "ยกเลิกแล้ว" / "ยอดเงินไม่ตรงกัน" (cache `?v=20261203c`)
+  - desc log = "ธุรการ-ส่งบิล..." (ตรงตาม C#) — JS `tabDesc` + API default
+  - ทดสอบ curl: netsum ผิด = `netsum_mismatch:true` · netsum ถูก = ไม่มี flag · ยกเลิก = `cancelled:true` · QR `vnos|netsum` = parse ผ่าน API ✓
+  - ทดสอบ browser: `IVF6711-0231|999` = "ยอดเงินไม่ตรงกัน" · `IVN6710-0061` = "ยกเลิกแล้ว" · `IVN6712-4374` = 1 แถว + "Success" ✓ (ไม่มีการเขียน DB — check เท่านั้น)
+- **เอาปุ่มบันทึก/รีเซต/ตารางออก (2026-12-03)**: ผู้ใช้สั่ง "P060 ไม่มีปุ่มบันทึก,รีเซต และไม่มีตารางรายการใบสำคัญ เอาออก" — ตัด `.p060-action-bar` (ปุ่มบันทึก+รีเซต) + `.p060-history-card` (ตาราง) + modal ยืนยัน + modal สรุป (ไม่ถูกเรียกแล้ว) + CSS/JS ที่เกี่ยวกัน — **Enter = check + บันทึกทันที** (ตรงตาม C# Chang_Status: UPDATE + INSERT log ในอ้อมเดียวกัน) (cache `?v=20261203d`)
+  - ทดสอบ browser: ไม่มี saveBtn/resetBtn/historyCard ✓ · Enter `IVN6712-4374` = "Success" + footer "บันทึก ... เรียบร้อยแล้ว" ✓ · Enter ซ้ำ = "บิลซ้ำ" + modal log row 1 แถว ✓ · DB ถูกกลับค่าเดิม (status คืน 60, log_rows_left 0) ✓
+- **รูปแบบช่องเลขที่ = "เลขที่ใบสำคัญ|ยอดเงิน" + functions แห่ง tab ตาม C# (2026-12-03)**: ผู้ใช้สั่ง "P060 เลขที่ใบสำคัญ มีแบบที่ถูกต้องคือ เลขที่ใบสำคัญ|ยอดเงิน เช่น IVVN6802-0891|100.00 ถ้าใส่รูปแบบไม่ถูกต้องให้แจ้งเตือน toast ทันที; เมื่อกด Enter ให้แยก (Split('|')) เป็น 2 ค่า (เลขที่, ยอดเงิน) เพื่อใช้ใน functions ตาม source C#: Chang_Status / Chang_Status2 / Chang_Status3 / Chang_Status4" — ทำแล้ว:
+  - `assets/js/p060-bill-send.js` (cache `?v=20261203e`):
+    - **validate ทันที**: listener `input` ที่ `#p060BillNo` (debounce 400ms) — ผิดรูปแบบ = toast "รูปแบบไม่ถูกต้อง — ใช้ 'เลขที่ใบสำคัญ|ยอดเงิน' (เช่น IVVN6802-0891|100.00)"
+    - **Enter = Split('|')**: `checkStatus()` แยก `vnos` (ก่อน `|`, uppercase) + `netsum` (หลัง `|`) แล้วส่งไป API
+    - **4 functions ตาม C#**: `changStatus(vnos, netsum)` (tab1 สโตร์ 60→61) · `changStatus2` (tab2 โรงงาน 2→62) · `changStatus3` (tab3 MarketPlace 27→61) · `changStatus4` (tab4 ห้าง 22→61) — ทั้ง 4 เรียก `runTabCheck(tab, vnos, netsum)` (check → status ปติ = save ทันที)
+  - ทดสอบ browser: type "ABC" = toast "รูปแบบไม่ถูกต้อง..." (show=true) ✓ · type "IVVN6802-0891|100.00" = ไม่มี toast ✓ · Enter `IVF6711-0231|1040` = "Success" + footer "บันทึก ... เรียบร้อยแล้ว" ✓ · DB test row ถูกกลับค่าเดิม (status คืน 60, log row ล้างหมด) ✓
+- **Validate = ต้องมี "|" ในข้อความ (2026-12-03)**: ผู้ใช้สั่ง "P060 textfield check Validate ไม่ถูกต้อง ต้องมี | ในข้อความ" — เปลี่ยนจาก regex รูปแบบเต็ม เป็นเช็ค `trimmed.indexOf("|") === -1` → toast "ต้องมี \"|\" ในข้อความ — ใช้ \"เลขที่ใบสำคัญ|ยอดเงิน\" (เช่น IVVN6802-0891|100.00)" (cache `?v=20261203f`)
+  - ทดสอบ browser: type "ABC" (ไม่มี `|`) = toast "ต้องมี \"|\" ในข้อความ..." (show=true) ✓ · type "IVVN6802-0891|100.00" (มี `|`) = ไม่มี toast ✓
+- **Enter = Validate "ต้องมี | เพื่อนำมา Split" (2026-12-03)**: ผู้ใช้สั่ง "P060 textfield check Validate ต้องมี | ในข้อความ เพื่อนำมา Split ถ้าไม่พบให้แจ้งเตือน แล้วหยุดการทำงาน" — เพิ่ม guard ใน `checkStatus()`: `raw.indexOf("|") === -1` → `setError` + `showToast` + `return` (หยุด, ไม่เรียก API) (cache `?v=20261203g`)
+  - ทดสอบ browser: "ABC" + Enter = status "ต้องมี \"|\" ในข้อความ" + footer "ไม่สามารถบันทึกเอกสารได้" (หยุดการทำงาน) ✓ · "IVF6711-0231|1040" + Enter = "Success" + footer "บันทึก IVF6711-0231 เรียบร้อยแล้ว" ✓ · DB test row ถูกกลับค่าเดิม (status 60, log61 = 0) ✓
+- **ตัวอักษรเตือน = "รูปแบบไม่ถูกต้อง" (2026-12-03)**: ผู้ใช้สั่ง "การแจ้งเตือน status 'ต้องมี \"|\" ในข้อความ' + toast 'ต้องมี \"|\" ในข้อความ' ให้เปลี่ยนเป็น 'รูปแบบไม่ถูกต้อง'" — เปลี่ยนข้อความ status + toast ทั้ง 2 ชุด (input-time toast + Enter guard) เป็น "รูปแบบไม่ถูกต้อง" (cache `?v=20261203h`)
+  - ทดสอบ browser: input "ABC" = toast "รูปแบบไม่ถูกต้อง" (show=true) ✓ · Enter = status "รูปแบบไม่ถูกต้อง" + footer "ไม่สามารถบันทึกเอกสารได้" (หยุดการทำงาน) ✓
+- **placeholder ช่องเลขที่ = "เลขที่ใบสำคัญ|ยอดเงิน" (2026-12-03)**: ผู้ใช้สั่ง "P060 textfield ใส่ placeholder เลขที่ใบสำคัญ|ยอดเงิน" — เพิ่ม `placeholder="เลขที่ใบสำคัญ|ยอดเงิน"` ที่ `#p060BillNo` (cache `?v=20261203i`)
+  - ทดสอบ browser: `document.querySelector('#p060BillNo').placeholder` = "เลขที่ใบสำคัญ|ยอดเงิน" ✓
+- **Status = อยู่ระหว่างพัฒนา** — entry `data/modules.php` P060 (badge "Status") ยังไม่ตั้ง status; จะตั้ง ready เมื่อผู้ใช้ประกาศ "P060 พร้อมใช้งาน"
+- หมายเหตุ: tab "ส่งบิลห้าง" (status 22) ยังไม่มีข้อมูล status 22 ใน MIH (count 0) — ไม่มีแถวทดสอบ; โค้ดเดียวกับ tab อื่นๆ (status เป้า 61)
 - ผู้ใช้สั่ง "หน้าต่อไป P113 ดู demo ได้ที่ demo/P113-demo.html ทำแค่ UI เท่านั้น"
 - `assets/js/p113-barcode-mrdiy.js` (`window.P113BarcodeMrdiy = { mount }`, cache `?v=20261124a`) — แปลงจาก demo ตรงตามต้นฉบับ (class เติม prefix `p113-`, CSS inject ครั้งเดียว `#p113Styles`):
   - titlebar 48px "▥ Barcode Mr.DIY" (ไม่มีปุ่ม × — ตามแบบ P132 ที่ผู้ใช้ไม่ต้องการ)

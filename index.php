@@ -233,8 +233,13 @@ $user = ['name' => 'สมชาย', 'initial' => 'ส'];
   <script src="assets/js/p132-customer-point.js?v=20261126p"></script>
   <script src="assets/js/p113-barcode-mrdiy.js?v=20261124h"></script>
   <script src="assets/js/p018-bill-received.js?v=20261127g"></script>
+  <script src="assets/js/p036-bill-from-account.js?v=20261203a"></script>
+  <script src="assets/js/p123-bill-from-office.js?v=20261204b"></script>
+  <script src="assets/js/p125-update-delivery.js?v=20261204c"></script>
+  <script src="assets/js/p091-product-price.js?v=20261209j"></script>
+  <script src="assets/js/p060-bill-send.js?v=20261203i"></script>
   <script src="assets/js/p094-dropship.js?v=20261119g"></script>
   <script src="assets/js/font-settings.js"></script>
-  <script src="assets/js/portal.js?v=20261125a"></script>
+  <script src="assets/js/portal.js?v=20261208a"></script>
 </body>
 </html>

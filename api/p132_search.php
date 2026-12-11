@@ -62,6 +62,7 @@ try {
     "\t\t\t\tSELECT" .
     "\t\t\t\t\tMILcus," .
     "\t\t\t\t\tMILvnos," .
+    "\t\t\t\t\tMILlistNo," .
     "\t\t\t\t\tMILquan " .
     "\t\t\t\tFROM" .
     "\t\t\t\t\t[M5CM-AA-01].dbo.MIL " .
@@ -73,6 +74,7 @@ try {
     "\t\t\t\tSELECT" .
     "\t\t\t\t\tMILcus," .
     "\t\t\t\t\tMILvnos," .
+    "\t\t\t\t\tMILlistNo," .
     "\t\t\t\t\tMILquan " .
     "\t\t\t\tFROM" .
     "\t\t\t\t\t[M5CM-XL-01].dbo.MIL " .

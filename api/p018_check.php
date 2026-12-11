@@ -45,8 +45,8 @@ try {
   $status = (string)$row["MIHstatus"];
   $out = array("ok" => true, "found" => true, "status" => $status);
 
-  if ($status === "75") {
-    // บิลซ้ำ — ดึง record log ที่บันทึกไว้
+  // บิลซ้ำ — status ปัจจุบัน = status เป้า (change) → ดึง record log ที่บันทึกไว้
+  if ($status === $change) {
     $changeSafe = str_replace("'", "''", $change);
     $sql2 = "SELECT vnos, CREATE_DATE, CREATE_TIME FROM [BI_CUBE].[dbo].[tb_ChangeStatusBill_log] WHERE vnos = '" . $vnosSafe . "' AND change = '" . $changeSafe . "'";
     $st2 = $db->query($sql2);

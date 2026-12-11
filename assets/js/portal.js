@@ -1493,6 +1493,76 @@
       `;
     }
 
+    // P036: รับบิลจากบัญชี (tab เดียว — copy โครง P018, status 76→77)
+    if (programId === "P036") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p036Root" style="margin-top:20px"></div>
+      `;
+    }
+
+    // P123: รับบิลจากธุรการ (tab เดียว — copy โครง P036, status 61→65 / 63→65)
+    if (programId === "P123") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p123Root" style="margin-top:20px"></div>
+      `;
+    }
+
+    // P125: Update การจัดส่ง (4 tabs — copy โครง P123, status ตาม tab)
+    if (programId === "P125") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p125Root" style="margin-top:20px"></div>
+      `;
+    }
+
+    // P091: ตั้งราคาสินค้า (6 tabs — copy จาก demo, UX/UI เท่านั้น)
+    if (programId === "P091") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p091Root" style="margin-top:20px"></div>
+      `;
+    }
+
+    // P060: ส่งบิล (4 tabs — copy โครง P018, API แยกของตัวเอง, รหัสผ่านต่างกันต่อ tab)
+    if (programId === "P060") {
+      const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
+      return `
+        <div class="breadcrumb">
+          หน้าหลัก › ${escapeHtml(program.moduleName)} › ${escapeHtml(program.groupName)} › ${program.id} ${escapeHtml(program.name)}
+        </div>
+        <button class="text-link" style="padding:0" data-back-to-group="${escapeHtml(program.groupId)}" data-module="${escapeHtml(program.moduleId)}">
+          ${backLabel}
+        </button>
+        <div id="p060Root" style="margin-top:20px"></div>
+      `;
+    }
+
     // P113: Barcode Mr.DIY (UI เท่านั้น — ยังไม่มี API)
     if (programId === "P113") {
       const backLabel = program.groupName ? `← กลับไป${program.groupName}` : "← กลับหน้ารายการ";
@@ -2061,6 +2131,36 @@
     if (page.type === "program" && page.programId === "P018" && window.P018BillReceived) {
       const root = document.getElementById("p018Root");
       if (root) window.P018BillReceived.mount(root);
+    }
+
+    // P036: mount Bill From Account app (tab เดียว, status 76→77)
+    if (page.type === "program" && page.programId === "P036" && window.P036BillFromAccount) {
+      const root = document.getElementById("p036Root");
+      if (root) window.P036BillFromAccount.mount(root);
+    }
+
+    // P123: mount Bill From Office app (tab เดียว, status 61→65 / 63→65)
+    if (page.type === "program" && page.programId === "P123" && window.P123BillFromOffice) {
+      const root = document.getElementById("p123Root");
+      if (root) window.P123BillFromOffice.mount(root);
+    }
+
+    // P125: mount Update Delivery app (4 tabs, status ตาม tab)
+    if (page.type === "program" && page.programId === "P125" && window.P125UpdateDelivery) {
+      const root = document.getElementById("p125Root");
+      if (root) window.P125UpdateDelivery.mount(root);
+    }
+
+    // P091: mount Product Price app (6 tabs, UX/UI เท่านั้น)
+    if (page.type === "program" && page.programId === "P091" && window.P091ProductPrice) {
+      const root = document.getElementById("p091Root");
+      if (root) window.P091ProductPrice.mount(root);
+    }
+
+    // P060: mount Bill Send app (4 tabs, API แยกของตัวเอง, รหัสผ่านต่างกันต่อ tab)
+    if (page.type === "program" && page.programId === "P060" && window.P060BillSend) {
+      const root = document.getElementById("p060Root");
+      if (root) window.P060BillSend.mount(root);
     }
 
     // P113: mount Barcode Mr.DIY app (UI only)
