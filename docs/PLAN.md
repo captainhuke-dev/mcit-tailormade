@@ -106,3 +106,69 @@
 - เมื่อโมดูลใดพร้อมใช้งาน ให้ตั้ง `"status" => "ready"` ใน `data/modules.php` **ที่เดียว** — เอกสารอื่นห้ามประกาศสถานะเอง
 - บันทึกงานรายวันต่อท้าย `docs/log/YYYY-MM.md` (**append-only** — ห้ามแก้บรรทัดเดิม)
 - `docs/PLAN.md` อัปเดตเมื่อโครงสร้างแผนเปลี่ยนเท่านั้น — สถานะจริงให้อ่านจาก `data/modules.php`
+
+---
+
+## 5. ข้อเสนอปรับปรุง Repo (สำหรับ Developer ตัดสินใจ)
+
+> รายการด้านล่างคือข้อเสนอ — **ยังไม่ได้ดำเนินการ** — Developer เลือกทำเองได้เรียงตามลำดับความสำคัญ
+> ตรวจสถานะล่าสุด: 2026-12-17 (หลังจัดเอกสาร + เพิ่ม `tools/check.php`)
+
+### กลุ่ม 1 — Quick wins (ไฟล์เล็ก ผลกระทบมาก)
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 1 | `README.md` ที่ราก repo | ยังไม่มีทางเข้าสำหรับมนุษย์ — `AGENTS.md` เป็นของ AI; README เป็นมาตรฐาน + GitHub แสดงบนหน้า repo | ต่ำ |
+| 2 | GitHub Actions CI (`.github/workflows/ci.yml`) | รัน `php tools/check.php` ทุกครั้งที่มี push/PR → จับ syntax error อัตโนมัติ (repo อยู่บน GitHub แล้ว) | ต่ำ |
+| 3 | `.gitattributes` | ล็อก LF/CRLF — git เคยเตือน LF→CRLF ตอน commit ไฟล์ใหม่ | ต่ำ |
+| 4 | `.editorconfig` | indentation/charset/EOL สอดคล้องทุก editor | ต่ำ |
+
+### กลุ่ม 2 — ความปลอดภัย/ความทนทาน (ช่องว่างจริง)
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 5 | เลิกส่ง `$e->getMessage()` ให้ client | **130+ ไฟล์** ใน `api/` คืนข้อความ exception ดิบ — อาจเปิดโครงสร้าง DB/ข้อผิดพลาด SQL; มาตรฐาน: ข้อความทั่วไปให้ client + `error_log()` ไว้ฝั่งเซิร์ฟเวอร์ | ปานกลาง (แตะหลายไฟล์ แต่เป็น pattern เดียวกัน) |
+| 6 | Auth ฝั่งเซิร์ฟเวอร์สำหรับ endpoint ที่เขียน | รหัส gate (เช่น 8293 ของ P036) ตรวจใน JS อย่างเดียว — ใครเข้าถึง API ได้เรียก upsert/delete ได้ตรง; อย่างน้อย: shared-secret header ที่เซิร์ฟเวอร์ตรวจ | ปานกลาง–สูง (เปลี่ยน security model — คุยกันก่อน) |
+
+### กลุ่ม 3 — มีค่าแต่ไม่ใช่เร่งด่วน
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 7 | `composer.json` | ประกาศ `"platform":{"php":"7.3"}` แม้ไม่มี dependency — กันเผลอใช้ syntax ใหม่ | ต่ำ |
+| 8 | phpcs / eslint | บังคับ code style — แต่มีค่าจำกัดเพราะ vanilla JS ไม่มี build step | ปานกลาง |
+
+### ไม่แนะนำตอนนี้ (พร้อมเหตุผล)
+
+- **Unit tests** — โคลนนี้เป็น mirror ไม่มี DB; API ต้องใช้ DB จริง → `tools/check.php` (syntax) คือเพดานที่สมเหตุสมผลสำหรับโคลนนี้
+- **จัดการ vendor JS** (JsBarcode/qrcode) — ไม่มี build step; commit ตรงๆ คือทางที่ pragmatic
+
+### หลักฐานที่ตรวจแล้ว (2026-12-17)
+
+- ไม่มี `README.md` ที่ราก, `.github/`, `.gitattributes`, `.editorconfig`, `composer.json`, `phpcs.xml`, `eslint` config (glob ยืนยัน)
+- `api/` ~95 ไฟล์ใช้ prepared statements (`prepare`/`bindParam`/`PDO::PARAM`) — SQL injection safe
+- `api/` 130+ ไฟล์มี `$e->getMessage()` ส่งกลับ client (grep ยืนยัน)
+- ไม่มี server-side auth ใน `api/` (grep `token|secret|auth|password` พบเฉพาะ `connections.php`, `lib/db.php`, `lib/pdo_test.php`, `test_connection.php` — ไม่ใช่ endpoint auth)
+- `tools/check.php` ผ่าน 220 ไฟล์ (exit 0)
+
+---
+
+## 6. ข้อค้นพบเพิ่มเติม (2026-12-17 — ตรวจจากโค้ดจริง)
+
+> เพิ่มจาก §5 — ยังไม่ได้ดำเนินการ เช่นกัน
+
+### 9. Refactor ตระกูลโมดูลเปลี่ยนสถานะบิล (DRY)
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 9 | รวมตรรกะ `check` + `save_batch` ของ P018/P036/P060/P123/P125 เป็น `api/lib/bill_status.php` (shared) | 5 โมดูลมีตรรกะเกือบเหมือนกัน (อ่าน `MIHstatus` → เช็ค `tb_ChangeStatusBill_log` → INSERT log → UPDATE `MIHstatus`) — แก้ที่เดียวมีผลทุกโมดูล แทนแก้ 5 ที่ | ปานกลาง (แตะ 5 โมดูล แต่เป็น pattern เดียวกัน) |
+
+### 10. ข้อควรทราบ (ไม่ใช่ช่องว่าง — บันทึกไว้)
+
+- **`portal.js` ใช้ `innerHTML` ~14 จุด** — ข้อมูลโมดูลมาจาก `data/modules.php` (developer-controlled ไม่ใช่ user input) → ความเสี่ยง XSS ต่ำ; แต่หากวันหนึ่งมีข้อมูลจากผู้ใช้ให้ escape ก่อนเสมอ
+- **`localStorage`/`sessionStorage` ~20 จุด** — ใช้เก็บ theme/UI scale — ไม่เป็นปัญหา
+
+### หลักฐานเพิ่มเติม (2026-12-17)
+
+- `api/p018_check.php`, `api/p036_check.php`, `api/p060_check.php`, `api/p123_check.php`, `api/p125_check.php` + `*_save_batch.php` — ตรรกะซ้ำกัน (อ่านจาก docs/log/ + โครงสร้างไฟล์)
+- `assets/js/portal.js` — grep `innerHTML|outerHTML|insertAdjacentHTML` = 14 จุด
+- `assets/js/portal.js` + `font-settings.js` — grep `localStorage|sessionStorage` = 16 + 4 จุด
