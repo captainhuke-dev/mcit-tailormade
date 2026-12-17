@@ -4,3 +4,4 @@ demo-report/
 *.zip
 .DS_Store
 Thumbs.db
+.hermes-tmp*
