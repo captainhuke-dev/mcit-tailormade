@@ -60,7 +60,8 @@ if ($action === 'get') {
             'memo' => $row['MIHmemo'] === null ? '' : (string) $row['MIHmemo']
         ), JSON_UNESCAPED_UNICODE);
     } catch (PDOException $e) {
-        p128ReceiveError('ค้นหาข้อมูลไม่สำเร็จ: ' . $e->getMessage(), 500);
+        error_log("[p128_receive.php] " . $e->getMessage());
+        p128ReceiveError('ค้นหาข้อมูลไม่สำเร็จ', 500);
     } catch (RuntimeException $e) {
         p128ReceiveError($e->getMessage(), 500);
     }
@@ -70,6 +71,9 @@ if ($action === 'get') {
 if ($action !== 'save') {
     p128ReceiveError('action ต้องเป็น "get" หรือ "save"');
 }
+
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 
 $nasConnId = isset($in['nasConnectionId']) ? trim((string) $in['nasConnectionId']) : 'c1788855932701'; // Nas200
 $id = isset($in['id']) ? (int) $in['id'] : 0;
@@ -105,7 +109,8 @@ try {
 
     echo json_encode(array('ok' => true, 'received' => true, 'id' => $id), JSON_UNESCAPED_UNICODE);
 } catch (PDOException $e) {
-    p128ReceiveError('บันทึกไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p128_receive.php] " . $e->getMessage());
+    p128ReceiveError('บันทึกไม่สำเร็จ', 500);
 } catch (RuntimeException $e) {
     p128ReceiveError($e->getMessage(), 500);
 }

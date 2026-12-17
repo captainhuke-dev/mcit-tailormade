@@ -81,7 +81,8 @@ try {
 
     echo json_encode(array('ok' => true, 'customers' => $customers), JSON_UNESCAPED_UNICODE);
 } catch (PDOException $e) {
-    p022Error('ค้นหาข้อมูลไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p022_customers.php] " . $e->getMessage());
+    p022Error('ค้นหาข้อมูลไม่สำเร็จ', 500);
 } catch (RuntimeException $e) {
     p022Error($e->getMessage(), 500);
 }

@@ -99,7 +99,8 @@ try {
     $stmt->execute(array($code));
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p013kError('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_checks.php] " . $e->getMessage());
+    p013kError('query ไม่สำเร็จ', 500);
 }
 
 function p013kDate($v) {

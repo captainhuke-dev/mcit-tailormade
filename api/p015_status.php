@@ -7,7 +7,10 @@
  *   Billing / AccruedBill = tinyint 0/1 (exclusive — JS ดูแลแล้ว)
  * Response: { ok, saved: n }
  */
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . "/lib/api_error.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -63,6 +66,5 @@ try {
 } catch (Exception $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     http_response_code(500);
-    echo json_encode(array('ok' => false, 'error' => 'Save failed', 'detail' => $e->getMessage()));
-    exit;
+    api_error($e);
 }

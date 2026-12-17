@@ -10,6 +10,7 @@
  * Response: { ok: true, groups: { vn: { conditions: ["A","B"], data: { A: { items: [...], packing: "..." } } } } }
  */
 require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . "/lib/api_error.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -42,8 +43,7 @@ try {
     $pdo = getDb($connectionId);
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(array('ok' => false, 'error' => 'Connection failed', 'detail' => $e->getMessage()));
-    exit;
+    api_error($e);
 }
 
 // IN list (whitelist — ปลอด injection)
@@ -80,8 +80,7 @@ try {
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(array('ok' => false, 'error' => 'Query failed', 'detail' => $e->getMessage()));
-    exit;
+    api_error($e);
 }
 
 // group by vn

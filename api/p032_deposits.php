@@ -80,7 +80,8 @@ try {
     $stmt->execute(array(p032Dmy($dateFrom), p032Dmy($dateTo)));
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p032Error('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p032_deposits.php] " . $e->getMessage());
+    p032Error('query ไม่สำเร็จ', 500);
 }
 
 function p032Date($v) {

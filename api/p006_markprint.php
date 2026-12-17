@@ -4,6 +4,8 @@
  * clone api/p130_markprint.php — เรียกเมื่อกด "พิมพ์" ในหน้า report
  * POST: { connectionId, invoiceIds: ["1CBN6909-0001", ...] }
  */
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 
 require __DIR__ . '/lib/db.php';
 
@@ -50,7 +52,8 @@ if (count($cleanIds) === 0) {
 try {
     $pdo = getDb($connectionId);
 } catch (Exception $e) {
-    markError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ' . $e->getMessage());
+    error_log("[p006_markprint.php] " . $e->getMessage());
+    markError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ');
 }
 
 $driver = strtolower((string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME));

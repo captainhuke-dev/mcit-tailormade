@@ -9,6 +9,7 @@
 header("Content-Type: application/json; charset=utf-8");
 
 require __DIR__ . "/lib/db.php";
+require_once __DIR__ . "/lib/api_error.php";
 
 $body = json_decode(file_get_contents("php://input"), true);
 $connectionId = isset($body["connectionId"]) ? trim($body["connectionId"]) : "c1788406814359";
@@ -27,8 +28,7 @@ try {
   $db = getDb($connectionId);
 } catch (Exception $e) {
   http_response_code(500);
-  echo json_encode(array("ok" => false, "error" => "เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " . $e->getMessage()), JSON_UNESCAPED_UNICODE);
-  exit;
+  api_error($e);
 }
 
 function esc($v) { return str_replace("'", "''", (string)$v); }
@@ -63,8 +63,7 @@ try {
   $po = $db->query($poSql)->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
   http_response_code(500);
-  echo json_encode(array("ok" => false, "error" => $e->getMessage()), JSON_UNESCAPED_UNICODE);
-  exit;
+  api_error($e);
 }
 
 // Map to module shape

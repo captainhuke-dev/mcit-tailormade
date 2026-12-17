@@ -29,7 +29,8 @@ if ($vnos === '') {
 try {
     $pdo = getDb($connId);
 } catch (Exception $e) {
-    p059_fail('DB: ' . $e->getMessage());
+    error_log("[p059_detail.php] " . $e->getMessage());
+    p059_fail('DB');
 }
 
 // clone C# loadDataView L73-75
@@ -50,7 +51,8 @@ try {
     $st->execute(array($vnos));
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
-    p059_fail('SQL: ' . $e->getMessage());
+    error_log("[p059_detail.php] " . $e->getMessage());
+    p059_fail('SQL');
 }
 
 if (count($rows) === 0) {

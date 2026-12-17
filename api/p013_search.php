@@ -87,7 +87,8 @@ try {
     $stmt->execute($params);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p013Error('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_search.php] " . $e->getMessage());
+    p013Error('query ไม่สำเร็จ', 500);
 }
 
 function p013Date($v) {

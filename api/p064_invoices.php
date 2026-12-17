@@ -176,7 +176,8 @@ try {
 
     echo json_encode(array('ok' => true, 'count' => count($invoices), 'invoices' => $invoices), JSON_UNESCAPED_UNICODE);
 } catch (PDOException $e) {
-    echo json_encode(array('ok' => false, 'message' => 'Query ไม่สำเร็จ: ' . $e->getMessage()), JSON_UNESCAPED_UNICODE);
+    error_log("[p064_invoices.php] " . $e->getMessage());
+    echo json_encode(array('ok' => false, 'message' => 'Query ไม่สำเร็จ'), JSON_UNESCAPED_UNICODE);
 } catch (RuntimeException $e) {
     echo json_encode(array('ok' => false, 'message' => $e->getMessage()), JSON_UNESCAPED_UNICODE);
 }

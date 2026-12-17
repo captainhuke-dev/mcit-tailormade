@@ -8,6 +8,8 @@
  * POST multipart: connectionId, vnos, deleteIds (JSON array), files[] (multiple images)
  * Response: { ok, uploaded, deleted, cntPic }
  */
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 require __DIR__ . '/lib/db.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -59,7 +61,8 @@ function p059_ftp_put($local, $remoteName, $ftpBase, $ftpUser, $ftpPass) {
 try {
     $pdo = getDb($connId);
 } catch (Exception $e) {
-    p059_fail('DB: ' . $e->getMessage());
+    error_log("[p059_save.php] " . $e->getMessage());
+    p059_fail('DB');
 }
 
 $uploaded = 0;

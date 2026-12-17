@@ -7,6 +7,9 @@
  * รองรับทั้ง SQL Server (ISNULL) และ MySQL (IFNULL) — เช็ค driver จาก PDO
  */
 
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
+
 require __DIR__ . '/lib/db.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -53,7 +56,8 @@ if (count($cleanIds) === 0) {
 try {
     $pdo = getDb($connectionId);
 } catch (Exception $e) {
-    markError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ' . $e->getMessage());
+    error_log("[p130_markprint.php] " . $e->getMessage());
+    markError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ');
 }
 
 // syntax ตาม driver — SQL Server = ISNULL, MySQL = IFNULL

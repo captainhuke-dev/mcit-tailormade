@@ -9,6 +9,7 @@
 header("Content-Type: application/json; charset=utf-8");
 
 require __DIR__ . "/lib/db.php";
+require_once __DIR__ . "/lib/api_error.php";
 
 $body = json_decode(file_get_contents("php://input"), true);
 $connectionId = isset($body["connectionId"]) ? trim($body["connectionId"]) : "";
@@ -29,8 +30,7 @@ try {
   $db = getDb($connectionId);
 } catch (Exception $e) {
   http_response_code(500);
-  echo json_encode(["ok" => false, "error" => "เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " . $e->getMessage()], JSON_UNESCAPED_UNICODE);
-  exit;
+  api_error($e);
 }
 
 $hasDesc = array_key_exists("desc", $body);
@@ -48,6 +48,8 @@ try {
     ), JSON_UNESCAPED_UNICODE);
   } else {
     /* save (FrmEditComment btn_save_Click) */
+    require_once __DIR__ . "/lib/api_auth.php";
+    require_auth();
     $st = $db->prepare("UPDATE MIH SET MIHdesc = ? WHERE MIHvnos = ?");
     $st->execute(array($desc, $vnos));
     echo json_encode(array(
@@ -57,6 +59,5 @@ try {
   }
 } catch (Exception $e) {
   http_response_code(500);
-  echo json_encode(["ok" => false, "error" => $e->getMessage()], JSON_UNESCAPED_UNICODE);
-  exit;
+  api_error($e);
 }

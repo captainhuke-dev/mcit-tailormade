@@ -55,7 +55,8 @@ if (count($cleanIds) === 0) {
 try {
     $pdo = getDb($connectionId);
 } catch (Exception $e) {
-    reportError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ' . $e->getMessage());
+    error_log("[p129_report.php] " . $e->getMessage());
+    reportError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ');
 }
 
 $marks = array();
@@ -115,7 +116,8 @@ try {
     $stmt->execute($cleanIds);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
-    reportError('SQL error: ' . $e->getMessage());
+    error_log("[p129_report.php] " . $e->getMessage());
+    reportError('SQL error');
 }
 
 // ── Body: รายการสินค้า (MIL + STK) ต่อ invoice — ตาม SQL ของ user ──
@@ -148,7 +150,8 @@ try {
     }
     unset($row);
 } catch (Exception $e) {
-    reportError('SQL error (MIL items): ' . $e->getMessage());
+    error_log("[p129_report.php] " . $e->getMessage());
+    reportError('SQL error (MIL items)');
 }
 
 // ── รวมหน่วยบรรจุ: SUM(MILvCol1) — ตาม SQL ของ user

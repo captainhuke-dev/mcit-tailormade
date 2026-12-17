@@ -57,7 +57,8 @@ try {
     // 4. CN — TOP 4 (วันใหม่สุด)
     $cnRows = p013lFetch($pdo, "SELECT TOP 4 CONVERT(DATE, STR(MIHday) + '/' + STR(MIHmonth) + '/' + STR(MIHyear), 103) AS MIHdate, MIHvnos FROM MIH WHERE MIHtype = 'BS' AND MIHcus = ? AND MIHcancel = 0 ORDER BY CONVERT(DATE, STR(MIHday) + '/' + STR(MIHmonth) + '/' + STR(MIHyear), 103) DESC", array($code));
 } catch (PDOException $e) {
-    p013lError('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_lists.php] " . $e->getMessage());
+    p013lError('query ไม่สำเร็จ', 500);
 }
 
 function p013lMap($rows) {

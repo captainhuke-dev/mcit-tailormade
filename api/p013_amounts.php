@@ -78,7 +78,8 @@ try {
     // 7. CHQ-Return — ยอดเช็คคืนค้างชำระ
     $chqReturn = p013aSum($pdo, "SELECT SUM(CFSsumREQ - CFSsumCUT1) FROM CFS WHERE CFSclearALL = 0 AND CFSvnosID LIKE 'CBA%' AND CFScusID = ?", array($code));
 } catch (PDOException $e) {
-    p013aError('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_amounts.php] " . $e->getMessage());
+    p013aError('query ไม่สำเร็จ', 500);
 }
 
 echo json_encode(array(

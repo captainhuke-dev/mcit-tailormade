@@ -1,4 +1,5 @@
 data/connections.json
+data/api_secret.php
 demo/
 demo-report/
 *.zip

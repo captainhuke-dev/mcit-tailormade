@@ -50,7 +50,8 @@ try {
     $stmt->execute(array($code));
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p013cError('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_customer.php] " . $e->getMessage());
+    p013cError('query ไม่สำเร็จ', 500);
 }
 
 if (!$row) {

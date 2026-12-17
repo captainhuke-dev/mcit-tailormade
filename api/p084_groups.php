@@ -8,6 +8,7 @@
  * GET  ?connectionId=...  (เทียบเท่า list)
  */
 require __DIR__ . "/lib/db.php";
+require_once __DIR__ . "/lib/api_error.php";
 
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
@@ -34,8 +35,7 @@ if ($connectionId === "") {
 try {
   $db = getDb($connectionId);
 } catch (Exception $e) {
-  echo json_encode(array("ok" => false, "error" => "เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " . $e->getMessage()), JSON_UNESCAPED_UNICODE);
-  exit;
+  api_error($e);
 }
 
 /* ---------- list ---------- */
@@ -52,10 +52,13 @@ if ($method === "GET" || $action === "list") {
     }
     echo json_encode(array("ok" => true, "count" => count($rows), "rows" => $rows), JSON_UNESCAPED_UNICODE);
   } catch (Exception $e) {
-    echo json_encode(array("ok" => false, "error" => $e->getMessage()), JSON_UNESCAPED_UNICODE);
+    api_error($e);
   }
   exit;
 }
+
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 
 /* ---------- upsert ---------- */
 if ($method === "POST" && $action === "upsert") {
@@ -89,7 +92,7 @@ if ($method === "POST" && $action === "upsert") {
     }
     echo json_encode(array("ok" => true, "action" => $done, "code" => $code), JSON_UNESCAPED_UNICODE);
   } catch (Exception $e) {
-    echo json_encode(array("ok" => false, "error" => $e->getMessage()), JSON_UNESCAPED_UNICODE);
+    api_error($e);
   }
   exit;
 }
@@ -110,7 +113,7 @@ if ($method === "POST" && $action === "delete") {
       echo json_encode(array("ok" => true, "action" => "delete", "code" => $code), JSON_UNESCAPED_UNICODE);
     }
   } catch (Exception $e) {
-    echo json_encode(array("ok" => false, "error" => $e->getMessage()), JSON_UNESCAPED_UNICODE);
+    api_error($e);
   }
   exit;
 }

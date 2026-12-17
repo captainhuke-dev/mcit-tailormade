@@ -125,5 +125,6 @@ try {
         'headers' => $out
     ), JSON_UNESCAPED_UNICODE);
 } catch (Exception $e) {
-    p079_rep_error('ค้นหาไม่สำเร็จ: ' . $e->getMessage());
+    error_log("[p079_report.php] " . $e->getMessage());
+    p079_rep_error('ค้นหาไม่สำเร็จ');
 }
