@@ -19,12 +19,12 @@ if ($connectionId === "") {
 }
 
 require __DIR__ . "/lib/db.php";
+require_once __DIR__ . "/lib/api_error.php";
 try {
     $db = getDb($connectionId);
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(["ok" => false, "error" => "เชื่อมต่อฐานข้อมูลไม่สำเร็จ: " . $e->getMessage()], JSON_UNESCAPED_UNICODE);
-    exit;
+    api_error($e);
 }
 
 try {
@@ -32,8 +32,7 @@ try {
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(["ok" => false, "error" => "SQL: " . $e->getMessage()], JSON_UNESCAPED_UNICODE);
-    exit;
+    api_error($e);
 }
 
 $out = [];

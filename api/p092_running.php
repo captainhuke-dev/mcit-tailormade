@@ -8,7 +8,10 @@
  * - save=false → read เท่านั้น (C# size4 ใช้ S/N แต่ไม่ save — bug ใน C# — web ตัดสินใจผ่าน flag)
  * Response: { ok, running }
  */
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . "/lib/api_error.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -54,8 +57,7 @@ WHEN NOT MATCHED THEN INSERT (STKcode, Running) VALUES (s.STKcode, " . $copy . "
     $running = $row ? (int)$row['Running'] : 0;
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(array('ok' => false, 'error' => 'Query failed', 'detail' => $e->getMessage()));
-    exit;
+    api_error($e);
 }
 
 echo json_encode(array('ok' => true, 'running' => $running), JSON_UNESCAPED_UNICODE);

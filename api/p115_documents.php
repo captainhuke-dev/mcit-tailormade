@@ -53,7 +53,8 @@ try {
         'documents' => $rows
     ), JSON_UNESCAPED_UNICODE);
 } catch (PDOException $e) {
-    p115Error('Query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p115_documents.php] " . $e->getMessage());
+    p115Error('Query ไม่สำเร็จ', 500);
 } catch (RuntimeException $e) {
     p115Error($e->getMessage(), 500);
 }

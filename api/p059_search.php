@@ -26,7 +26,8 @@ if ($connId === '') {
 try {
     $pdo = getDb($connId);
 } catch (Exception $e) {
-    p059_fail('DB: ' . $e->getMessage());
+    error_log("[p059_search.php] " . $e->getMessage());
+    p059_fail('DB');
 }
 
 $where = "SO.status = 0";
@@ -56,7 +57,8 @@ try {
     $st->execute($vnosParam === null ? array() : array($vnosParam));
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
-    p059_fail('SQL: ' . $e->getMessage());
+    error_log("[p059_search.php] " . $e->getMessage());
+    p059_fail('SQL');
 }
 
 $out = array();

@@ -452,7 +452,7 @@
     }
     fetch("../api/p071_markprint.php", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-API-Key": localStorage.getItem("erpApiSecret") || "" },
       body: JSON.stringify({ connectionId: connectionId, invoiceIds: invoiceIds })
     }).catch(function () {
       // API ผิดพลาด — ไม่บล็อกการพิมพ์

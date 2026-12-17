@@ -48,7 +48,8 @@ $asOf103 = $asOfArr[2] . "-" . $asOfArr[1] . "-" . $asOfArr[0]; // dd-mm-yyyy (C
 try {
     $pdo = getDb($connectionId);
 } catch (Exception $e) {
-    p008r_error("DB connect fail: " . $e->getMessage());
+    error_log("[p008_report.php] " . $e->getMessage());
+    p008r_error("DB connect fail");
 }
 
 // ── CFS prefixes (clone C# — getDetailINV = 33, VAT body = 14, noVAT body = 32) ──

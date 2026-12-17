@@ -85,7 +85,8 @@ try {
     $stmt->execute(array(p031Dmy($dateFrom), p031Dmy($dateTo)));
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p031Error('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p031_transfers.php] " . $e->getMessage());
+    p031Error('query ไม่สำเร็จ', 500);
 }
 
 function p031Date($v) {

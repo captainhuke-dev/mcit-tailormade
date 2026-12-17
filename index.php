@@ -135,6 +135,37 @@ $user = ['name' => 'สมชาย', 'initial' => 'ส'];
     </section>
   </div>
 
+  <?php
+  // API auth — shared secret for write endpoints (data/api_secret.php, gitignored).
+  // LAN-internal tool: the secret is visible in client-side code (casual abuse prevention).
+  $apiSecretFile = __DIR__ . "/data/api_secret.php";
+  $apiSecret = is_file($apiSecretFile) ? require $apiSecretFile : "";
+  ?>
+  <script>
+    window.API_SECRET = <?= json_encode($apiSecret) ?>;
+    try { localStorage.setItem("erpApiSecret", window.API_SECRET || ""); } catch (e) {}
+    // Attach X-API-Key to every fetch that targets api/ (write endpoints validate server-side).
+    (function () {
+      var origFetch = window.fetch;
+      if (typeof origFetch !== "function") return;
+      window.fetch = function (input, init) {
+        try {
+          var url = typeof input === "string" ? input : (input && input.url) ? String(input.url) : "";
+          var isApi = url.indexOf("api/") !== -1 && !/^[a-z][a-z0-9+.-]*:\/\//i.test(url);
+          if (isApi) {
+            init = init || {};
+            if (init.headers && typeof init.headers.set === "function") {
+              init.headers.set("X-API-Key", window.API_SECRET || "");
+            } else {
+              init.headers = init.headers || {};
+              init.headers["X-API-Key"] = window.API_SECRET || "";
+            }
+          }
+        } catch (e) {}
+        return origFetch.call(window, input, init);
+      };
+    })();
+  </script>
   <script>
     // ข้อมูลจาก PHP (แก้ที่ data/modules.php ได้)
     window.ERP_MODULES = <?= json_encode($modules, JSON_UNESCAPED_UNICODE) ?>;

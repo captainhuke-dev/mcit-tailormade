@@ -30,7 +30,8 @@ if ($connId === '') {
 try {
     $pdo = getDb($connId);
 } catch (Exception $e) {
-    p059_fail('DB: ' . $e->getMessage());
+    error_log("[p059_so_list.php] " . $e->getMessage());
+    p059_fail('DB');
 }
 
 // ---------- mode=info — query SO แม่นยำ (clone C# loadSO L102-104) ----------
@@ -51,7 +52,8 @@ if ($mode === 'info') {
         $st->execute(array($vnos));
         $r = $st->fetch(PDO::FETCH_ASSOC);
     } catch (Exception $e) {
-        p059_fail('SQL: ' . $e->getMessage());
+        error_log("[p059_so_list.php] " . $e->getMessage());
+        p059_fail('SQL');
     }
     if (!$r) {
         p059_fail('ไม่พบ SO ' . $vnos . ' (ต้องเป็น MIHtype=PS)');
@@ -91,7 +93,8 @@ try {
     $st->execute($params);
     $rows = $st->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
-    p059_fail('SQL: ' . $e->getMessage());
+    error_log("[p059_so_list.php] " . $e->getMessage());
+    p059_fail('SQL');
 }
 
 $out = array();

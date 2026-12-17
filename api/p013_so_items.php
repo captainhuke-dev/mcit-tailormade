@@ -45,7 +45,8 @@ try {
     $stmt->execute(array($doc));
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p013sError('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_so_items.php] " . $e->getMessage());
+    p013sError('query ไม่สำเร็จ', 500);
 }
 
 function p013sDate($v) {

@@ -59,6 +59,9 @@ if ($method === 'GET') {
     out(true, null, array('links' => $list));
 }
 
+require_once __DIR__ . '/lib/api_auth.php';
+require_auth();
+
 if ($method !== 'POST') {
     out(false, 'ใช้ GET หรือ POST เท่านั้น');
 }

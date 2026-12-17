@@ -4,6 +4,8 @@
  * POST { connectionId, docs: ["SCRE6909-2248", ...] }
  * MAC5 (SQL Server) — MIH
  */
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 require_once __DIR__ . '/lib/db.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -44,7 +46,8 @@ try {
         $printN[(string) $r['MIHvnos']] = (int) ($r['MIHprintN'] ?? 0);
     }
 } catch (PDOException $e) {
-    p013pError('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p013_print.php] " . $e->getMessage());
+    p013pError('query ไม่สำเร็จ', 500);
 }
 
 echo json_encode(array('ok' => true, 'updated' => $updated, 'printN' => $printN), JSON_UNESCAPED_UNICODE);

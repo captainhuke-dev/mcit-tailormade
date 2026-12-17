@@ -64,7 +64,8 @@ try {
     $stmt->execute();
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    p111Error('query ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p111_SO_PendingTransfer.php] " . $e->getMessage());
+    p111Error('query ไม่สำเร็จ', 500);
 }
 
 function p111Date($v) {

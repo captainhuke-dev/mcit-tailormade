@@ -4,6 +4,8 @@
  * POST { connectionId, vnos (เลขใบสำคัญ) }
  * MAC5 (SQL Server) — UPDATE MIH SET MIHstatus = '14' WHERE MIHvnos = ?
  */
+require_once __DIR__ . "/lib/api_auth.php";
+require_auth();
 require_once __DIR__ . '/lib/db.php';
 
 header('Content-Type: application/json; charset=utf-8');
@@ -36,7 +38,8 @@ try {
     $stmt->execute(array($vnos));
     $affected = $stmt->rowCount();
 } catch (PDOException $e) {
-    p111SaveError('save ไม่สำเร็จ: ' . $e->getMessage(), 500);
+    error_log("[p111_status.php] " . $e->getMessage());
+    p111SaveError('save ไม่สำเร็จ', 500);
 }
 
 if ($affected == 0) {

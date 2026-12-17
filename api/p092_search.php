@@ -8,6 +8,7 @@
  * Response: { ok, product: { code, name, guide, warning, barcodes:{1-5}, units:{1-5}, defaultUnit, stkBarcode } }
  */
 require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . "/lib/api_error.php";
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -50,8 +51,7 @@ try {
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(array('ok' => false, 'error' => 'Query failed', 'detail' => $e->getMessage()));
-    exit;
+    api_error($e);
 }
 
 if (!$row) {

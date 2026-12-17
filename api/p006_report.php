@@ -61,7 +61,8 @@ if (count($cleanIds) === 0) {
 try {
     $pdo = getDb($connectionId);
 } catch (Exception $e) {
-    reportError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ: ' . $e->getMessage());
+    error_log("[p006_report.php] " . $e->getMessage());
+    reportError('เชื่อมต่อฐานข้อมูลไม่สำเร็จ');
 }
 
 $marks = array();
@@ -118,7 +119,8 @@ try {
     $stmt->execute($cleanIds);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {
-    reportError('SQL error: ' . $e->getMessage());
+    error_log("[p006_report.php] " . $e->getMessage());
+    reportError('SQL error');
 }
 
 // ── detailInvoice (clone C# L1365-1372) — MIL + STK ต่อ invoice ──
@@ -143,7 +145,8 @@ try {
     }
     unset($row);
 } catch (Exception $e) {
-    reportError('SQL error (MIL items): ' . $e->getMessage());
+    error_log("[p006_report.php] " . $e->getMessage());
+    reportError('SQL error (MIL items)');
 }
 
 // ── ChekSTK (clone C# L638-651) — มีสินค้า FaceSheetSTK? ──

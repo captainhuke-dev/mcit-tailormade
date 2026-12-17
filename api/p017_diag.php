@@ -2,11 +2,11 @@
 // TEMP diagnostic — P017 type=all SQL investigation
 header("Content-Type: application/json; charset=utf-8");
 require __DIR__ . "/lib/db.php";
+require_once __DIR__ . "/lib/api_error.php";
 try {
   $db = getDb("c1788406814359");
 } catch (Exception $e) {
-  echo json_encode(array("ok" => false, "error" => $e->getMessage()), JSON_UNESCAPED_UNICODE);
-  exit;
+  api_error($e);
 }
 
 // "cash" from codepoints (avoid typing Thai)
