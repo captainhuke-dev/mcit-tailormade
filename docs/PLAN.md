@@ -172,3 +172,64 @@
 - `api/p018_check.php`, `api/p036_check.php`, `api/p060_check.php`, `api/p123_check.php`, `api/p125_check.php` + `*_save_batch.php` — ตรรกะซ้ำกัน (อ่านจาก docs/log/ + โครงสร้างไฟล์)
 - `assets/js/portal.js` — grep `innerHTML|outerHTML|insertAdjacentHTML` = 14 จุด
 - `assets/js/portal.js` + `font-settings.js` — grep `localStorage|sessionStorage` = 16 + 4 จุด
+---
+
+## 7. ข้อเสนอปรับปรุงรอบ 2 (2026-12-17 — ตรวจจากโค้ดจริง)
+
+> เพิ่มจาก §5–§6 — ยังไม่ได้ดำเนินการ เช่นกัน
+
+### 11. Frontend: แยก UI components ร่วม (DRY)
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 11 | สร้าง `assets/js/ui-shared.js` (toast, modal, pager) → โมดูลเรียกใช้แทนการเขียนซ้ำ | grep พบ `showToast`/`showModal`/`renderPager`/`createPager` ใน **52+ ไฟล์ JS** — ทุกโมดูลเขียนซ้ำเอง; แก้บั๊ก 1 จุดต้องแก้ 52 ไฟล์ | ปานกลาง–สูง (แตะ 52 ไฟล์ แต่เป็น pattern เดียวกัน) |
+
+### 12. API Documentation
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 12 | สร้าง `docs/API.md` — ตาราง endpoint + params + response format | มี ~150 endpoints แต่ไม่มีเอกสารรวม — Developer ต้องอ่านโค้ดทีละไฟล์ | ต่ำ–ปานกลาง (สร้างจาก docblock ที่มีอยู่) |
+
+### 13. Testing Framework
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 13 | ตั้ง PHPUnit + เทสต์ integration สำหรับ endpoint หลัก (เช่น `p018_check`, `p036_save_batch`) — รันที่เครื่อง AppServ | `tools/check.php` ตรวจแค่ syntax — ไม่มีเทสต์ว่าตรรกะถูกต้อง; โคลนเป็น mirror ไม่มี DB | สูง (ต้องเขียนเทสต์) |
+
+### 14. Structured Logging
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 14 | สร้าง `api/lib/logger.php` — log เป็น JSON (timestamp, level, endpoint, message, context) | `api_error()` ใช้ `error_log` ธรรมดา — ยากกรอง/วิเคราะห์ | ต่ำ |
+
+### 15. DB Connection Caching
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 15 | cache connection ใน `api/lib/db.php` (reuse ต่อ request) | ทุก API call สร้าง PDO connection ใหม่ — ช้าเมื่อมีหลาย request | ต่ำ |
+
+### 16. Deployment Guide
+
+| # | ทำอะไร | ทำไม | ความพยายาม |
+|---|---|---|---|
+| 16 | สร้าง `docs/DEPLOY.md` — ขั้นตอน deploy ไป AppServ + สร้าง `api_secret.php` + ทดสอบ | การ deploy ทำด้วยมือ — ไม่มีเอกสารขั้นตอน | ต่ำ |
+
+### สรุปเรียงตามคุณค่า/ความพยายาม
+
+| # | งาน | คุณค่า | ความพยายาม |
+|---|---|---|---|
+| 11 | Frontend shared components | สูง | ปานกลาง–สูง |
+| 12 | API documentation | สูง | ต่ำ–ปานกลาง |
+| 13 | Testing framework | ปานกลาง–สูง | สูง |
+| 14 | Structured logging | ปานกลาง | ต่ำ |
+| 15 | DB connection caching | ปานกลาง | ต่ำ |
+| 16 | Deployment guide | ปานกลาง | ต่ำ |
+
+### หลักฐานที่ตรวจแล้ว (2026-12-17)
+
+- `assets/js/` — grep `function (showToast|showModal|renderPager|createPager)` = 52 ไฟล์ (ทุกโมดูลเขียนซ้ำ)
+- `api/` — ~150 endpoints, ไม่มี `docs/API.md`
+- `tools/check.php` — ตรวจแค่ syntax (php -l + node --check), ไม่มีเทสต์ตรรกะ
+- `api/lib/api_error.php` — ใช้ `error_log` ธรรมดา (ไม่ structured)
+- `api/lib/db.php` — `getDb()` สร้าง PDO ใหม่ทุก call (ไม่มี cache)
+- ไม่มี `docs/DEPLOY.md`
